@@ -168,3 +168,25 @@ def test_cron_url_reports_failures_as_500(app_module, monkeypatch):
     with TestClient(app_module.app) as c:
         r = c.post("/internal/cron/daily", headers={"Authorization": f"Bearer {CRON_KEY}"})
     assert r.status_code == 500 and r.json()["failures"] == 1
+
+
+def test_cron_ping_calls_the_daily_url(monkeypatch, capsys):
+    import io
+    import app.cron_ping as cron_ping
+    seen = {}
+
+    class Reply(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake_urlopen(request, timeout):
+        seen["url"], seen["auth"], seen["method"] = request.full_url, request.headers["Authorization"], request.get_method()
+        return Reply(b'{"reminders": 0, "failures": 0}')
+
+    monkeypatch.setattr(cron_ping.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setenv("APP_URL", "https://keyset.example/")
+    monkeypatch.setenv("CRON_SECRET", CRON_KEY)
+    assert cron_ping.main() == 0
+    assert seen == {"url": "https://keyset.example/internal/cron/daily", "auth": f"Bearer {CRON_KEY}", "method": "POST"}
+    monkeypatch.delenv("CRON_SECRET")
+    assert cron_ping.main() == 2

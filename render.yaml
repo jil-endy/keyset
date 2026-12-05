@@ -35,13 +35,11 @@ services:
 
   - type: cron
     name: keyset-daily
-    runtime: image
-    image:
-      url: docker.io/curlimages/curl:latest
+    runtime: docker            # same image as the website; it only calls the website's daily-job URL
     plan: starter
     region: frankfurt
     schedule: "0 6 * * *"      # 06:00 UTC (6am UK in winter, 7am in summer)
-    dockerCommand: sh -c 'curl -fsS --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/internal/cron/daily"'
+    dockerCommand: python -m app.cron_ping
     envVars:
       - key: CRON_SECRET
         fromService:
