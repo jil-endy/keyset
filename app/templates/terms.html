@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Terms of use | Keyset{% endblock %}
+{% block description %}The terms for using Keyset, the compliance record-keeping service for landlords in England.{% endblock %}
+{% block content %}
+<article class="prose">
+<div class="page-head">
+  <h1>Terms of use</h1>
+  <p>Last updated {{ legal.updated }}</p>
+</div>
+
+<p>These terms apply when you use Keyset, run by {{ legal.name }}. By creating an account you agree to them. Please read them, especially section 3.</p>
+
+<h2>1. What Keyset does</h2>
+<p>Keyset helps landlords in England keep their compliance records in one place. It stores certificates and tenancy details, works out renewal dates and deadlines, sends reminders and prepares the details you need for the national landlord register (the PRS Database). It does not register your property for you; you do that yourself on GOV.UK.</p>
+
+<h2>2. Your responsibilities</h2>
+<ul>
+  <li>Check the details we read from your certificates before approving them, and keep your records up to date. The dates and statuses we show are only as accurate as the information you give us.</li>
+  <li>Only upload information you're allowed to share, including your tenants' details, and keep your password private.</li>
+  <li>Don't use the service for anything unlawful, or try to access other people's accounts or disrupt the service.</li>
+</ul>
+
+<h2>3. Not legal advice</h2>
+<p>Keyset is a record-keeping and reminder tool. It is not legal advice and it does not guarantee that you comply with the law. The rules for landlords change, and our deadlines follow GOV.UK guidance as we understand it. You remain responsible for meeting your legal duties. For advice about your situation, speak to a solicitor, your council or a landlord association.</p>
+<p>Reminders depend on email delivery, which can fail or be filtered as spam. Please also use the calendar link in Settings and check your dashboard.</p>
+
+<h2>4. Price and payment</h2>
+<p>Keyset is free while we prepare for launch. Before we start charging, we'll email you the price and how payment works, and nothing will be charged unless you choose to continue. Founding members keep the price they signed up at for as long as they stay subscribed. You can stop using the service and delete your account at any time.</p>
+
+<h2>5. Your data</h2>
+<p>Your records belong to you. We handle them as described in our <a href="/privacy">privacy notice</a>. You can delete your account and everything in it from Settings.</p>
+
+<h2>6. Availability and changes</h2>
+<p>We work to keep Keyset running and your data safe, but we can't promise it will always be available or error-free. We may change or improve features. If we ever close the service, we'll give you at least 30 days' notice so you can save your records.</p>
+
+<h2>7. Our liability</h2>
+<p>We're responsible for losses that are a foreseeable result of us breaking these terms or failing to use reasonable care. We're not responsible for fines, penalties or losses that result from information you entered, deadlines you missed after we reminded you, or your own legal duties as a landlord. Our total liability to you in any year is limited to the amount you paid us in that year, or £100 if that's higher. Nothing in these terms limits liability for death or personal injury caused by negligence, for fraud, or anything else the law doesn't allow us to limit.</p>
+
+<h2>8. Ending your account</h2>
+<p>You can delete your account at any time. We may suspend or close an account that breaks these terms, and we'll tell you why unless the law prevents it.</p>
+
+<h2>9. The law</h2>
+<p>These terms are governed by the law of England and Wales, and the courts of England and Wales can hear any dispute.</p>
+
+<h2>Contact</h2>
+<p>{% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}<strong>[contact email not set]</strong>{% endif %}</p>
+</article>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Add a property from a certificate | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/">Back to your rentals</a>
+<div class="page-head">
+  <h1>Add a property from a certificate</h1>
+  <p>Upload a gas safety record, electrical report or EPC. We'll read the address and dates from it, so you only fill in the rest.</p>
+</div>
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+{% if not staged %}
+<div class="panel">
+  <form class="form-stack" method="post" action="/start/certificate" enctype="multipart/form-data" data-loading="Reading your certificate…">
+    <label class="dropzone">
+      <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span class="dropzone-title">Drop a certificate here, or click to choose a file</span>
+      <span class="muted small">PDF or photo, up to 10 MB</span>
+      <span class="dropzone-file" aria-live="polite"></span>
+      <input type="file" name="file" accept=".pdf,image/*" required aria-label="Certificate file">
+    </label>
+    <div><button class="btn" type="submit">Read certificate</button></div>
+  </form>
+</div>
+<p class="muted">No certificate to hand? <a href="/#add-property">Add the property by typing the address</a>.</p>
+{% else %}
+<div class="notice {{ 'notice-ok' if staged.address else 'notice-warn' }}" role="status">
+  <p><strong>{% if staged.address %}We found the address{% if label %} on your {{ label | lower }}{% endif %}.{% else %}We couldn't find the address on this certificate.{% endif %}</strong>
+  Check the details below and add the rest. Nothing is saved until you press the button.</p>
+  {% if staged.notes %}<p>{{ staged.notes }}</p>{% endif %}
+</div>
+<form method="post" action="/start/confirm">
+  <div class="panel form-grid">
+    <label class="field wide"><span>Address</span><input type="text" name="address" value="{{ staged.address }}" maxlength="200" required autocomplete="street-address"{% if staged.address %} data-suggested{% endif %}></label>
+    <label class="field"><span>Postcode</span><input type="text" name="postcode" value="{{ staged.postcode }}" maxlength="10" required autocomplete="postal-code"{% if staged.postcode %} data-suggested{% endif %}></label>
+    <label class="field"><span>Bedrooms</span><input type="number" name="bedrooms" value="1" min="0" max="50" required></label>
+    <label class="field"><span>People living there</span><input type="number" name="occupants" value="1" min="0" max="100" required></label>
+    <label class="field"><span>Rent (&pound;)</span><input type="number" name="rent_amount_gbp" value="0" min="0" step="0.01" required></label>
+    <label class="field"><span>Paid</span><select name="rent_frequency"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="four_weekly">Every 4 weeks</option></select></label>
+    <label class="check wide"><input type="checkbox" name="has_gas" value="true" {% if staged.has_gas %}checked{% endif %}><span>The property has a gas supply</span></label>
+    <label class="check wide"><input type="checkbox" name="bills_included" value="true"><span>Bills are included in the rent</span></label>
+    <div class="wide"><button class="btn" type="submit">Add property and check the certificate</button></div>
+  </div>
+</form>
+<p class="muted"><a href="/start">Upload a different certificate</a></p>
+{% endif %}
+{% endblock %}

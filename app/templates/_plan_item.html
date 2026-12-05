@@ -1,0 +1,9 @@
+<li class="file compact is-link is-{{ item.status.value }}">
+  <div>
+    <a class="file-title" href="{{ item.link }}">{{ item.label }}</a>
+    <p class="file-meta">{{ item.address }} &middot; {{ item.detail }}</p>
+  </div>
+  <div class="file-actions">
+    <span class="status status-{{ item.status.value }}">{{ status_labels[item.status.value] if item.status.value != 'ok' else 'Coming up' }}</span>
+  </div>
+</li>

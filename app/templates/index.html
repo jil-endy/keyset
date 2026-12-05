@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Your rentals | Keyset{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% if user.name %}Hello, {{ user.name.split()[0] }}{% else %}Your rentals{% endif %}</h1>
+  {% if not rows %}<p>Add your first property and Keyset will track every certificate and deadline for it.</p>{% endif %}
+</div>
+
+{% if rows %}
+{% set ring_state = 'is-good' if not lights.bad and not lights.soon else ('is-bad' if lights.bad else 'is-soon') %}
+<div class="bento">
+  <section class="bento-card bento-score" aria-labelledby="health-title">
+    <div class="health-ring {{ ring_state }}" style="--score: {{ score }}" role="img" aria-label="{{ score }}% of your checks are up to date">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="health-track" cx="60" cy="60" r="52"/><circle class="health-fill" cx="60" cy="60" r="52"/></svg>
+      <span class="health-number" aria-hidden="true"><span data-count="{{ score }}">{{ score }}</span><small>%</small></span>
+    </div>
+    <div class="health-body">
+      <h2 id="health-title">
+        {% if not needs_action %}Everything is up to date
+        {% elif rows | length == 1 %}Your property needs attention
+        {% elif needs_action == rows | length %}{{ 'Both' if needs_action == 2 else 'All ' ~ needs_action }} properties need attention
+        {% else %}{{ needs_action }} of {{ rows | length }} properties need attention{% endif %}
+      </h2>
+      <p class="muted">{% if not needs_action %}We'll email you before anything is due.{% else %}{{ score }}% of your checks are up to date across {{ rows | length }} propert{{ 'y' if rows | length == 1 else 'ies' }}.{% endif %}</p>
+    </div>
+  </section>
+
+  <section class="bento-card bento-lights" aria-labelledby="lights-title">
+    <h2 id="lights-title" class="bento-title">Your checks</h2>
+    <ul class="lights">
+      <li class="light light-ok" style="--i: 0"><span class="light-dot" aria-hidden="true"></span><span class="light-count" data-count="{{ lights.ok }}">{{ lights.ok }}</span><span class="light-label">Up to date</span></li>
+      <li class="light light-soon" style="--i: 1">{% if lights.soon %}<a href="/plan#soon">{% endif %}<span class="light-dot" aria-hidden="true"></span><span class="light-count" data-count="{{ lights.soon }}">{{ lights.soon }}</span><span class="light-label">Due soon</span>{% if lights.soon %}</a>{% endif %}</li>
+      <li class="light light-bad" style="--i: 2">{% if lights.bad %}<a href="/plan#now">{% endif %}<span class="light-dot" aria-hidden="true"></span><span class="light-count" data-count="{{ lights.bad }}">{{ lights.bad }}</span><span class="light-label">Overdue</span>{% if lights.bad %}</a>{% endif %}</li>
+    </ul>
+  </section>
+
+  <section class="bento-card bento-timeline" aria-labelledby="timeline-title">
+    <div class="section-head">
+      <h2 id="timeline-title" class="bento-title">The next 12 months</h2>
+      <a class="small" href="/settings#calendar-link">Add to your calendar</a>
+    </div>
+    {% if timeline %}
+    <div class="timeline" aria-hidden="true">
+      <div class="timeline-track">
+        {% for x, label in timeline_months if x >= 8 %}<span class="timeline-tick" style="--x: {{ x }}">{{ label }}</span>{% endfor %}
+        {% for d in timeline %}<span class="timeline-dot dot-{{ d.status.value }}" style="--x: {{ d.x }}; --lane: {{ d.lane }}; --i: {{ loop.index0 }}" title="{{ d.label }}, {{ d.address }}: {{ d.due | ukdate }}"></span>{% endfor %}
+      </div>
+      <span class="timeline-now">Today</span>
+    </div>
+    <ol class="timeline-list">
+      {% for d in timeline[:4] %}
+      <li><span class="status status-{{ d.status.value }}">{{ status_labels[d.status.value] if d.status.value != 'ok' else 'Coming up' }}</span> <strong>{{ d.label }}</strong> <span class="muted">{{ d.address }}, {{ d.due | ukdate }}</span></li>
+      {% endfor %}
+      {% for d in timeline[4:] %}
+      <li class="visually-hidden">{{ status_labels[d.status.value] if d.status.value != 'ok' else 'Coming up' }}: {{ d.label }}, {{ d.address }}, {{ d.due | ukdate }}</li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted bento-empty">Nothing is due in the next 12 months. Upload a certificate and its renewal date appears here.</p>
+    {% endif %}
+  </section>
+
+  <section class="bento-card bento-next" aria-labelledby="next-title">
+    <div class="section-head">
+      <h2 id="next-title" class="bento-title">Do this next</h2>
+      {% if plan | length > 3 %}<a class="small" href="/plan">See all {{ plan | length }}</a>{% endif %}
+    </div>
+    {% if plan %}
+    <ol class="next-list">
+      {% for item in plan[:3] %}
+      <li class="is-{{ item.status.value }}"><a href="{{ item.link }}">{{ item.label }}</a><span class="muted small">{{ item.address }} &middot; {{ item.detail }}</span></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted bento-empty">Nothing to do right now. We'll email you before anything is due.</p>
+    {% endif %}
+  </section>
+
+  <section class="bento-card bento-rent" aria-labelledby="rent-title">
+    <div class="section-head">
+      <h2 id="rent-title" class="bento-title">Rent received</h2>
+      <span class="small muted">Last 6 months</span>
+    </div>
+    {% if rent_total %}
+    <p class="rent-total">&pound;<span data-count="{{ rent_total | round | int }}">{{ '{:,}'.format(rent_total | round | int) }}</span></p>
+    <ul class="bars">
+      {% for m in rent_months %}
+      <li style="--h: {{ m.height }}; --i: {{ loop.index0 }}" title="{{ m.title }}: &pound;{{ m.total | money }}"><span class="bar" aria-hidden="true"></span><span class="bar-label" aria-hidden="true">{{ m.label }}</span><span class="visually-hidden">{{ m.title }}: &pound;{{ m.total | money }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted bento-empty">No rent recorded yet. {% if has_tenancy %}Record a payment from a property's Rent page.{% else %}Add a tenancy to a property, then record payments from its Rent page.{% endif %}</p>
+    {% endif %}
+  </section>
+</div>
+
+<h2>Properties</h2>
+{% endif %}
+
+{% if rows %}
+<ul class="files">
+  {% for row in rows %}
+  <li class="file is-link is-{{ row.status.value }}" style="--i: {{ loop.index0 }}">
+    <div>
+      <a class="file-title" href="/properties/{{ row.property.id }}" style="view-transition-name: property-{{ row.property.id }}">{{ row.property.address }}</a>
+      <p class="file-meta">{{ row.property.postcode }}</p>
+    </div>
+    <div class="file-actions">
+      <span class="status status-{{ row.status.value }}">{{ status_labels[row.status.value] }}</span>
+      <span class="ring ring-{{ row.status.value }}" style="--p: {{ (row.valid / row.required) if row.required else 0 }}; --i: {{ loop.index0 }}" role="img" aria-label="{{ row.valid }} of {{ row.required }} certificates valid">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring-track" cx="22" cy="22" r="18"/><circle class="ring-fill" cx="22" cy="22" r="18"/></svg>
+        <span class="ring-label" aria-hidden="true">{{ row.valid }}/{{ row.required }}</span>
+      </span>
+    </div>
+    <p class="file-detail">{{ row.next }}</p>
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted small" style="margin-top:1rem">Landlord register fees this year: &pound;{{ fee_total }} (&pound;65 per property). <a href="/report.pdf">Download a compliance report (PDF)</a></p>
+
+{% if error %}<div class="notice notice-error" role="alert" style="margin-top:2rem"><p>{{ error }}</p></div>{% endif %}
+<details class="disclose" id="add-property" style="margin-top:2rem" {% if error %}open{% endif %}>
+  <summary>Add another property</summary>
+  <div><p class="muted" style="margin-top:0">Quicker: <a href="/start">upload a certificate and we'll fill in the address</a>.</p>{% include "_property_form.html" %}</div>
+</details>
+{% else %}
+<div class="panel" id="add-property">
+  <h2 style="margin-top:0">Add your first property</h2>
+  <p class="muted">Have a gas safety record, electrical report or EPC to hand? <a class="btn btn-quiet btn-small" href="/start">Start from a certificate</a> and we'll read the address for you. Or type the details below.</p>
+  {% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  {% include "_property_form.html" %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Tenancy details for {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ prop.id }}#tenancy">Back to property</a>
+<div class="page-head">
+  <h1>Tenancy details</h1>
+  <p>{{ prop.address }}. Fill in what applies. We'll work out the deadlines and remind you.</p>
+</div>
+{% macro val(key, current) %}{{ suggested[key] if key in suggested else (current if current is not none else '') }}{% endmacro %}
+{% macro mark(key) %}{% if key in suggested %} data-suggested aria-describedby="suggest-note"{% endif %}{% endmacro %}
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+{% if suggested %}
+<div class="notice notice-ok" role="status" id="suggest-note">
+  <p><strong>We filled in {{ suggested | length }} field{{ '' if suggested | length == 1 else 's' }} from your {{ doc_types.get(facts.doc_type, 'document') }}.</strong> They're highlighted below. Check them, then save. Nothing has been saved yet, and we didn't keep the file.</p>
+  {% if facts.tenants %}<p>Tenants named: {{ facts.tenants | join(', ') }}. Record their Right to Rent checks at the bottom of this page.</p>{% endif %}
+  {% if facts.notes %}<p>{{ facts.notes }}</p>{% endif %}
+</div>
+{% endif %}
+
+<details class="disclose" {% if not prop.tenancy_start and not suggested %}open{% endif %}>
+  <summary>Fill this in from a document</summary>
+  <div>
+    <form class="form-stack" method="post" action="/properties/{{ prop.id }}/tenancy/read" enctype="multipart/form-data" data-loading="Reading your document…">
+      <p class="muted" style="margin:0">Upload a tenancy agreement, deposit protection certificate, prescribed information or HMO licence. We'll fill in the dates and amounts for you to check. The file isn't stored.</p>
+      <label class="field"><span>Document (PDF or photo, up to 10 MB)</span><input type="file" name="file" accept=".pdf,image/*" required></label>
+      <div><button class="btn btn-quiet" type="submit">Read document</button></div>
+    </form>
+  </div>
+</details>
+
+<form method="post" action="/properties/{{ prop.id }}/tenancy">
+  <h2>Tenancy</h2>
+  <div class="panel form-grid">
+    <label class="field"><span>Tenancy start date</span>
+      <input type="date" name="tenancy_start" value="{{ val('tenancy_start', prop.tenancy_start) }}"{{ mark('tenancy_start') }}>
+    </label>
+    <p class="muted small wide" style="margin:0">Leave this blank while the property is empty. The deposit, written terms and Right to Rent checks only apply once it's let.</p>
+    <label class="field wide"><span>Date you gave the written terms</span>
+      <input type="date" name="written_terms_on" value="{{ val('written_terms_on', prop.written_terms_on) }}"{{ mark('written_terms_on') }}>
+      <span class="hint">New tenancies need a written statement of terms before they start. For tenancies that began before 1 May 2026, the government Information Sheet was due by 31 May 2026.</span>
+    </label>
+  </div>
+
+  <h2>Landlord register</h2>
+  <div class="panel form-grid">
+    {% if register is none %}
+      <p class="wide" style="margin:0">This postcode isn't in England, so the national landlord register doesn't apply.</p>
+    {% else %}
+    <label class="field wide"><span>Region</span>
+      <select name="register_region">
+        <option value="">{% if register.guessed and register.key %}{{ register.name }} (from the postcode){% else %}Work it out from the postcode{% endif %}</option>
+        {% for key, r in regions.items() %}
+        <option value="{{ key }}" {% if prop.register_region == key %}selected{% endif %}>{{ r[0] }} &middot; register by {{ r[2] | ukdate }}</option>
+        {% endfor %}
+      </select>
+      {% if register.check %}<span class="hint">This postcode area crosses a regional border, so please choose the region the property is in.</span>{% endif %}
+    </label>
+    <label class="field"><span>Date you registered</span><input type="date" name="registered_on" value="{{ val('registered_on', prop.registered_on) }}"{{ mark('registered_on') }}></label>
+    <label class="field"><span>Property registration number</span><input type="text" name="registration_number" value="{{ prop.registration_number or '' }}" maxlength="40" autocomplete="off"></label>
+    <p class="muted small wide" style="margin:0">Your deadline depends on where the property is, not where you live. You can register early, from 15 December 2026.</p>
+    {% endif %}
+  </div>
+
+  <h2>Deposit</h2>
+  <div class="panel form-grid">
+    <label class="field"><span>Deposit (&pound;)</span>
+      <input type="text" name="deposit_amount_gbp" value="{{ val('deposit_amount_gbp', ('%.2f' | format(prop.deposit_amount_gbp)) if prop.deposit_amount_gbp is not none else none) }}"{{ mark('deposit_amount_gbp') }} inputmode="decimal" placeholder="0">
+      {% if cap %}<span class="hint">The legal cap for this rent is &pound;{{ cap | money }}.</span>{% endif %}
+    </label>
+    <label class="field"><span>Date you received it</span>
+      <input type="date" name="deposit_received_on" value="{{ val('deposit_received_on', prop.deposit_received_on) }}"{{ mark('deposit_received_on') }}>
+    </label>
+    <label class="field"><span>Protection scheme</span>
+      <select name="deposit_scheme"{{ mark('deposit_scheme') }}>
+        <option value="">Choose</option>
+        {% for key, label in schemes.items() %}
+        <option value="{{ key }}" {% if (suggested.deposit_scheme or prop.deposit_scheme) == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Date it was protected</span>
+      <input type="date" name="deposit_protected_on" value="{{ val('deposit_protected_on', prop.deposit_protected_on) }}"{{ mark('deposit_protected_on') }}>
+    </label>
+    <label class="field wide"><span>Date you gave the prescribed information</span>
+      <input type="date" name="prescribed_info_on" value="{{ val('prescribed_info_on', prop.prescribed_info_on) }}"{{ mark('prescribed_info_on') }}>
+      <span class="hint">The scheme's certificate and leaflet, given to every tenant and anyone who paid towards the deposit. Both this and protection are due within 30 days of receiving the deposit.</span>
+    </label>
+  </div>
+
+  <h2>HMO licence</h2>
+  <div class="panel form-grid">
+    <label class="check wide"><input type="checkbox" name="hmo_licence_required" value="true" {% if prop.hmo_licence_required or suggested.hmo_licence_required %}checked{% endif %}>
+      <span>This property needs an HMO licence
+        <span class="hint">A mandatory licence is needed when 5 or more people from 2 or more households share a kitchen, bathroom or toilet. Your council may also license smaller shared houses, or every rental in some areas.</span>
+      </span>
+    </label>
+    <label class="field"><span>Licence number</span>
+      <input type="text" name="hmo_licence_number" value="{{ val('hmo_licence_number', prop.hmo_licence_number) }}"{{ mark('hmo_licence_number') }} maxlength="60" autocomplete="off">
+    </label>
+    <label class="field"><span>Licence expiry date</span>
+      <input type="date" name="hmo_licence_expiry" value="{{ val('hmo_licence_expiry', prop.hmo_licence_expiry) }}"{{ mark('hmo_licence_expiry') }}>
+    </label>
+  </div>
+
+  <div class="btn-row"><button class="btn" type="submit">Save tenancy details</button></div>
+</form>
+
+<h2 id="right-to-rent">Right to Rent checks</h2>
+<p class="muted">Check every adult tenant before the tenancy starts, whatever their nationality. We only keep the name and dates needed to remind you about follow-up checks. Keep copies of documents in your own secure records.</p>
+{% if rtr %}
+<table class="table">
+  <thead><tr><th scope="col">Tenant</th><th scope="col">Checked</th><th scope="col">Permission</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for c in rtr %}
+    <tr>
+      <td data-label="Tenant">{{ c.tenant_name }}</td>
+      <td data-label="Checked">{{ c.checked_on | ukdate }}</td>
+      <td data-label="Permission">{% if c.time_limited %}Time-limited, ends {{ c.permission_ends | ukdate }}{% else %}No time limit{% endif %}</td>
+      <td>
+        <form method="post" action="/right-to-rent/{{ c.id }}/delete">
+          <button class="link-button" type="submit">Remove<span class="visually-hidden"> {{ c.tenant_name }}</span></button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<details class="disclose" {% if not rtr %}open{% endif %} style="margin-top:1rem">
+  <summary>{{ 'Record a check or follow-up check' if rtr else 'Record a check' }}</summary>
+  <div>
+    <form class="form-grid" method="post" action="/properties/{{ prop.id }}/right-to-rent">
+      <label class="field"><span>Tenant's name</span><input type="text" name="tenant_name" required maxlength="120" autocomplete="off" value="{{ facts.tenants[0] if facts and facts.tenants else '' }}"></label>
+      <label class="field"><span>Date of the check</span><input type="date" name="checked_on" required max="{{ today }}"></label>
+      <fieldset class="field wide">
+        <legend>Is their permission to stay in the UK time-limited?</legend>
+        <label class="check"><input type="radio" name="time_limited" value="no" checked><span>No (for example British or Irish citizens, or settled status)</span></label>
+        <label class="check"><input type="radio" name="time_limited" value="yes"><span>Yes, it ends on a set date</span></label>
+      </fieldset>
+      <label class="field"><span>Permission ends <span class="muted">(if time-limited)</span></span><input type="date" name="permission_ends"></label>
+      <p class="muted small wide" style="margin:0">A follow-up check is due just before their permission ends, or 12 months after this check if that's later. Recording a new check for the same name replaces the old one.</p>
+      <div class="wide"><button class="btn" type="submit">Save check</button></div>
+    </form>
+  </div>
+</details>
+
+<h2 id="tenants">Tenants' email addresses</h2>
+<div class="panel">
+  <form class="form-stack" method="post" action="/properties/{{ prop.id }}/tenants">
+    <label class="field"><span>Email addresses</span>
+      <input type="text" name="tenant_emails" value="{{ prop.tenant_emails or '' }}" maxlength="2600" autocomplete="off" inputmode="email" placeholder="sam@example.com, alex@example.com">
+      <span class="hint">Separate addresses with commas. Used only when you press &ldquo;Send to tenants&rdquo; on a certificate. Replies go to your own email address.</span>
+    </label>
+    <div><button class="btn btn-quiet" type="submit">Save email addresses</button></div>
+  </form>
+</div>
+
+<p class="muted small" style="margin-top:2rem">These are record-keeping aids based on GOV.UK guidance, not legal advice.</p>
+{% endblock %}

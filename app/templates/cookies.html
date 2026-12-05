@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Cookie notice | Keyset{% endblock %}
+{% block description %}The cookies Keyset uses, what they do and how to opt out of the price test.{% endblock %}
+{% block content %}
+<article class="prose">
+<div class="page-head">
+  <h1>Cookie notice</h1>
+  <p>Last updated {{ legal.updated }}</p>
+</div>
+
+<p>Keyset uses one cookie and remembers one setting in your browser. There are no advertising or tracking cookies, and no third-party scripts or fonts.</p>
+
+<table class="table">
+  <thead><tr><th scope="col">Name</th><th scope="col">What it does</th><th scope="col">How long</th></tr></thead>
+  <tbody>
+    <tr>
+      <td data-label="Name"><code>lo_session</code></td>
+      <td data-label="What it does">Keeps you logged in and shows messages like "Property added". On the home page, it also remembers which founding price you saw, so it stays the same while you look around.</td>
+      <td data-label="How long">14 days after your last visit, or until you log out</td>
+    </tr>
+    <tr>
+      <td data-label="Name"><code>theme</code> (stored in your browser, not sent to us)</td>
+      <td data-label="What it does">Remembers whether you chose light or dark mode.</td>
+      <td data-label="How long">Until you clear your browser data</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>The price test</h2>
+<p>We're showing visitors one of two founding prices to find out which one people prefer. We only count totals: how many visitors saw each price and how many joined the list. UK law allows this kind of statistical cookie without asking first, as long as you can opt out easily.</p>
+<div class="panel">
+  {% if opted_out %}
+    <p style="margin-top:0">You've opted out. You'll see our lower price and we won't count your visits.</p>
+    <form method="post" action="/cookies/price-test"><input type="hidden" name="choice" value="in"><button class="btn btn-quiet" type="submit">Join the price test again</button></form>
+  {% else %}
+    <p style="margin-top:0">Opting out means you'll see our lower price and your visits won't be counted.</p>
+    <form method="post" action="/cookies/price-test"><input type="hidden" name="choice" value="out"><button class="btn" type="submit">Opt out of the price test</button></form>
+  {% endif %}
+</div>
+
+<p>Questions? See our <a href="/privacy">privacy notice</a>.</p>
+</article>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Evidence log: {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ prop.id }}">Back to property</a>
+<div class="page-head">
+  <h1>Evidence log</h1>
+  <p>{{ prop.address }}, {{ prop.postcode }}. Record messages, repairs, visits and notices as they happen, in case of a dispute or a Landlord Ombudsman complaint. Saved entries can't be changed, and each attachment gets a digital fingerprint that shows it hasn't been altered.</p>
+</div>
+
+<details class="disclose" {% if not entries %}open{% endif %}>
+  <summary>Add an entry</summary>
+  <div>
+    <form class="form-grid" method="post" action="/properties/{{ prop.id }}/evidence" enctype="multipart/form-data" data-loading="Saving entry…">
+      <label class="field"><span>Date it happened</span><input type="date" name="occurred_on" value="{{ today }}" max="{{ today }}" required></label>
+      <label class="field"><span>Type</span>
+        <select name="category">
+          {% for key, label in categories.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field wide"><span>What happened</span><input type="text" name="title" maxlength="200" placeholder="e.g. Tenant reported a leaking kitchen tap" required></label>
+      <label class="field wide"><span>Notes <span class="hint">Optional</span></span><textarea name="notes" rows="3" maxlength="5000"></textarea></label>
+      <label class="field wide"><span>Attachment <span class="hint">Optional: PDF, photo, text file or saved email, up to 10 MB</span></span><input type="file" name="file" accept=".pdf,.txt,.eml,image/*"></label>
+      <div class="wide"><button class="btn" type="submit">Save entry</button></div>
+    </form>
+  </div>
+</details>
+
+<h2>Timeline</h2>
+{% if entries %}
+<table class="table">
+  <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">What happened</th><th scope="col">Attachment</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td data-label="Date" style="white-space:nowrap">{{ e.occurred_on.strftime('%d %b %Y') }}</td>
+      <td data-label="Type">{{ categories.get(e.category, e.category) }}</td>
+      <td data-label="What happened"><strong>{{ e.title }}</strong>{% if e.notes %}<br>{{ e.notes }}{% endif %}<br>
+        <span class="muted small">Recorded {{ e.recorded_at.strftime('%d %b %Y at %H:%M') }} UTC</span></td>
+      <td data-label="Attachment">{% if e.file_name %}<a href="/evidence/{{ e.id }}/file">{{ e.original_file_name }}</a><br>
+        <span class="muted small" title="SHA-256 {{ e.file_sha256 }}">Fingerprint {{ e.file_sha256[:12] }}&hellip;</span>{% else %}<span class="muted">None</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="btn-row"><a class="btn btn-quiet btn-small" href="/properties/{{ prop.id }}/evidence.csv">Download the log (CSV)</a></div>
+{% else %}
+<p class="muted">No entries yet. Your first entry will appear here.</p>
+{% endif %}
+{% endblock %}

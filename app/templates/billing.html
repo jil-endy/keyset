@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Subscription | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/settings">Back to settings</a>
+<div class="page-head">
+  <h1>Subscription</h1>
+  {% if user.plan_status == 'active' %}
+  <p>You're on the {{ user.plan_interval }}ly plan{% if user.renews_on %}. It renews on {{ user.renews_on | ukdate }}{% endif %}.</p>
+  {% elif user.plan_status == 'cancelling' %}
+  <p>You've cancelled. You keep access{% if user.renews_on %} until {{ user.renews_on | ukdate }}{% endif %} and won't be charged again.</p>
+  {% elif user.plan_status == 'past_due' %}
+  <p>Your last payment didn't go through. Stripe will try again, or update your card when it emails you.</p>
+  {% else %}
+  <p>You're not paying for anything.</p>
+  {% endif %}
+</div>
+
+{% if user.plan_status in ('active', 'past_due') %}
+<h2>Cancel</h2>
+<div class="panel">
+  {% if cooling_off %}
+  <p style="margin-top:0">You're in your {{ days }}-day cooling-off period until {{ user.cooling_off_ends | ukdate }}. If you cancel now, your plan ends straight away and we refund &pound;{{ refund | money }} (what you paid, minus the days you've used).</p>
+  {% else %}
+  <p style="margin-top:0">If you cancel, you keep access until the end of the period you've paid for and won't be charged again. We'll email you a confirmation.</p>
+  {% endif %}
+  <form method="post" action="/billing/cancel"><button class="btn btn-quiet" type="submit">Cancel subscription</button></form>
+</div>
+{% elif not enabled %}
+<div class="notice notice-info" role="status"><p><strong>Payments aren't switched on yet.</strong> Everything is free while we're getting ready to launch. We'll email you before anything changes, and you won't be charged unless you choose a plan.</p></div>
+{% else %}
+<h2>Choose a plan</h2>
+<div class="plans">
+  {% for interval, label in (('month', 'Monthly'), ('year', 'Yearly')) %}
+  <div class="panel plan">
+    <h3>{{ label }}: &pound;{{ prices[interval] | money }} a {{ interval }}</h3>
+    <h4>Key information</h4>
+    <ul>{% for line in info[interval] %}<li>{{ line }}</li>{% endfor %}</ul>
+    <form method="post" action="/billing/checkout">
+      <input type="hidden" name="interval" value="{{ interval }}">
+      <button class="btn" type="submit">Subscribe {{ label | lower }} with Stripe</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted small">You'll pay on Stripe's secure page. We never see or store your card number.</p>
+{% endif %}
+
+{% if events %}
+<h2>Notices and changes</h2>
+<table class="table">
+  <thead><tr><th scope="col">Date</th><th scope="col">What happened</th></tr></thead>
+  <tbody>{% for e in events %}<tr><td data-label="Date" style="white-space:nowrap">{{ e.created_at.strftime('%d %b %Y') }}</td><td data-label="What happened">{{ {'subscribed': 'Subscribed', 'reminder': 'Renewal reminder sent', 'renewed': 'Renewed', 'cancel_requested': 'Cancelled', 'cancelled': 'Subscription ended', 'refunded': 'Refund issued', 'payment_failed': 'Payment failed'}.get(e.kind, e.kind) }}{% if e.detail %}<br><span class="muted small">{{ e.detail }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endblock %}

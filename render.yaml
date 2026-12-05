@@ -1,0 +1,55 @@
+# Render Blueprint for Keyset: in Render choose New > Blueprint and pick this repository.
+# Secrets marked "sync: false" are asked for once, in the Render dashboard; they never live in this file.
+services:
+  - type: web
+    name: keyset
+    runtime: docker
+    plan: starter
+    region: frankfurt          # closest Render region to UK landlords
+    healthCheckPath: /health
+    disk:
+      name: keyset-data
+      mountPath: /data         # database and uploads live here; Render snapshots it daily
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: APP_URL
+        sync: false            # e.g. https://keyset.co.uk once the domain works; the onrender.com address until then
+      - key: EMAIL_BACKEND
+        value: console         # switch to smtp in step 3
+      - key: EMAIL_FROM
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: LEGAL_NAME
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+  - type: cron
+    name: keyset-daily
+    runtime: image
+    image:
+      url: docker.io/curlimages/curl:latest
+    plan: starter
+    region: frankfurt
+    schedule: "0 6 * * *"      # 06:00 UTC (6am UK in winter, 7am in summer)
+    dockerCommand: sh -c 'curl -fsS --max-time 300 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/internal/cron/daily"'
+    envVars:
+      - key: CRON_SECRET
+        fromService:
+          type: web
+          name: keyset
+          envVarKey: CRON_SECRET
+      - key: APP_URL
+        fromService:
+          type: web
+          name: keyset
+          envVarKey: APP_URL

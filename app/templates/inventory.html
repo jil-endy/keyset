@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ kinds[inv.kind] }} inventory: {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ prop.id }}/inventories">Back to inventories</a>
+<div class="page-head">
+  <h1>{{ kinds[inv.kind] }} inventory</h1>
+  <p>{{ prop.address }}, {{ inv.conducted_on | ukdate }}.{% if inv.tenant_names %} Tenants: {{ inv.tenant_names }}.{% endif %}
+    {% if inv.locked_at %}Signed off {{ inv.locked_at.strftime('%d %b %Y at %H:%M') }} UTC.{% endif %}</p>
+</div>
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+{% if inv.notes %}<p>{{ inv.notes }}</p>{% endif %}
+
+{% if inv.kind == 'check_out' %}
+  {% if check_in %}
+  {% set worse = changes | selectattr('kind', 'equalto', 'worse') | list %}
+  <div class="notice {{ 'notice-warn' if worse else 'notice-ok' }}" role="status">
+    <p><strong>{% if worse %}{{ worse | length }} item{{ '' if worse | length == 1 else 's' }} in worse condition than at check-in on {{ check_in.conducted_on | ukdate }}.{% else %}Nothing is in worse condition than at check-in on {{ check_in.conducted_on | ukdate }}.{% endif %}</strong>
+    Fair wear and tear can't be charged to the tenant's deposit.</p>
+  </div>
+  {% if worse %}
+  <table class="table">
+    <thead><tr><th scope="col">Room</th><th scope="col">Item</th><th scope="col">Check-in</th><th scope="col">Check-out</th></tr></thead>
+    <tbody>{% for c in worse %}<tr><td data-label="Room">{{ c.room }}</td><td data-label="Item">{{ c.item }}</td><td data-label="Check-in">{{ conditions[c.before.condition] }}</td><td data-label="Check-out"><strong>{{ conditions[c.after.condition] }}</strong>{% if c.after.notes %}<br><span class="muted small">{{ c.after.notes }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% else %}
+  <p class="muted">There's no signed check-in inventory from before this date to compare with.</p>
+  {% endif %}
+{% endif %}
+
+{% for room, items in rooms %}
+<h2>{{ room }}</h2>
+<ul class="inv-items">
+  {% for item in items %}
+  <li class="inv-item" id="item-{{ item.id }}">
+    {% if item.photo_file %}<a class="inv-photo" href="/inventory-items/{{ item.id }}/photo" target="_blank" rel="noopener"><img src="/inventory-items/{{ item.id }}/photo" alt="Photo of {{ item.item }} in {{ room }}" loading="lazy" width="120" height="90"></a>{% endif %}
+    <div class="inv-body">
+      <h3>{{ item.item }} <span class="cond cond-{{ item.condition }}">{{ conditions[item.condition] }}</span></h3>
+      {% if item.notes %}<p class="file-meta">{{ item.notes }}</p>{% endif %}
+      {% if item.photo_sha256 %}<p class="muted small" title="SHA-256 {{ item.photo_sha256 }}">Photo added {{ item.recorded_at.strftime('%d %b %Y') }}, fingerprint {{ item.photo_sha256[:12] }}&hellip;</p>{% endif %}
+      {% if not inv.locked_at %}
+      <details class="inv-edit">
+        <summary>Change</summary>
+        <form class="form-grid" method="post" action="/inventory-items/{{ item.id }}/update" enctype="multipart/form-data">
+          <label class="field"><span>Condition</span><select name="condition">{% for key, label in conditions.items() %}<option value="{{ key }}" {% if key == item.condition %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+          <label class="field"><span>{{ 'Replace photo' if item.photo_file else 'Add photo' }}</span><input type="file" name="photo" accept="image/*" capture="environment"></label>
+          <label class="field wide"><span>Notes</span><input type="text" name="notes" value="{{ item.notes }}" maxlength="1000"></label>
+          <div class="wide btn-row" style="margin:0"><button class="btn btn-quiet btn-small" type="submit">Save</button></div>
+        </form>
+        <form method="post" action="/inventory-items/{{ item.id }}/delete"><button class="link-button" type="submit">Remove {{ item.item }}</button></form>
+      </details>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No items yet. Add the first one below, room by room.</p>
+{% endfor %}
+
+{% if not inv.locked_at %}
+<h2 id="add">Add an item</h2>
+<div class="panel">
+  <form class="form-grid" method="post" action="/inventories/{{ inv.id }}/items" enctype="multipart/form-data" data-loading="Saving…">
+    <label class="field"><span>Room</span><input type="text" name="room" list="room-list" maxlength="80" required value="{{ rooms[-1][0] if rooms else '' }}">
+      <datalist id="room-list">{% for r in suggestions %}<option value="{{ r }}">{% endfor %}</datalist></label>
+    <label class="field"><span>Item</span><input type="text" name="item" maxlength="120" placeholder="e.g. Carpet, oven, window" required></label>
+    <label class="field"><span>Condition</span><select name="condition">{% for key, label in conditions.items() %}<option value="{{ key }}" {% if key == 'good' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Photo <span class="hint">Optional</span></span><input type="file" name="photo" accept="image/*" capture="environment"></label>
+    <label class="field wide"><span>Notes <span class="hint">Optional: marks, stains, damage</span></span><input type="text" name="notes" maxlength="1000"></label>
+    <div class="wide"><button class="btn" type="submit">Add item</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="btn-row">
+  <a class="btn btn-quiet" href="/inventories/{{ inv.id }}/pdf" target="_blank" rel="noopener">Download PDF</a>
+  {% if not inv.locked_at and inv.items %}
+  <form method="post" action="/inventories/{{ inv.id }}/lock"><button class="btn" type="submit">Sign off inventory</button></form>
+  {% endif %}
+  {% if not inv.locked_at %}
+  <form method="post" action="/inventories/{{ inv.id }}/delete"><button class="btn btn-quiet" type="submit">Delete draft</button></form>
+  {% endif %}
+</div>
+{% if not inv.locked_at %}<p class="muted small">Sign off when you've finished. After that nothing can be changed, so the record holds up in a deposit dispute.</p>{% endif %}
+{% endblock %}

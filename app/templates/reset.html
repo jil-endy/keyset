@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Choose a new password | Keyset{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Choose a new password</h1>
+  {% if not valid %}
+    <div class="notice notice-error" role="alert" style="margin-top:1rem"><p>This reset link has expired or has already been used.</p></div>
+    <p><a href="/forgot">Request a new link</a></p>
+  {% else %}
+    {% if error %}<div class="notice notice-error" role="alert" style="margin-top:1rem"><p>{{ error }}</p></div>{% endif %}
+    <div class="panel" style="margin-top:1rem">
+      <form class="form-stack" method="post" action="/reset/{{ token }}">
+        <label class="field"><span>New password <span class="hint">At least 10 characters</span></span><input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+        <div><button class="btn" type="submit">Save new password</button></div>
+      </form>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Create an account | Keyset{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Create your account</h1>
+  <p class="muted" style="margin-top:0.5rem">Upload your certificates once. We track every renewal and prepare your registration pack.</p>
+  {% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  <div class="panel">
+    <form class="form-stack" method="post" action="/signup" data-loading="Creating your account…">
+      <label class="field"><span>Your name <span class="hint">Optional</span></span><input type="text" name="name" autocomplete="name"></label>
+      <label class="field"><span>Email</span><input type="email" spellcheck="false" name="email" value="{{ email }}" required autocomplete="email"></label>
+      <label class="field"><span>Password <span class="hint">At least 10 characters</span></span><input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+      <div><button class="btn" type="submit">Create account</button></div>
+    </form>
+  </div>
+  <p class="small muted" style="margin-top:1rem">Already have an account? <a href="/login">Log in</a></p>
+</div>
+{% endblock %}

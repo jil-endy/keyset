@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Action plan | Keyset{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Action plan</h1>
+  {% if plan %}
+    <p>{{ plan | length }} thing{{ '' if plan | length == 1 else 's' }} to sort across your properties, most urgent first.</p>
+  {% elif has_properties %}
+    <p>Nothing needs doing in the next 30 days. We'll email you when something comes up.</p>
+  {% else %}
+    <p>Add a property to see what needs doing.</p>
+  {% endif %}
+</div>
+{% for key, title, hint in groups %}
+  {% set items = plan | selectattr("group", "equalto", key) | list %}
+  {% if items %}
+  <h2 id="{{ key }}">{{ title }}</h2>
+  <p class="muted" style="margin-top:0.25rem">{{ hint }}</p>
+  <ul class="files">
+    {% for item in items %}{% include "_plan_item.html" %}{% endfor %}
+  </ul>
+  {% endif %}
+{% endfor %}
+{% if not has_properties %}<a class="btn" href="/">Add a property</a>{% endif %}
+{% endblock %}

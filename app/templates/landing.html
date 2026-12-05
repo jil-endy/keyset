@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Keyset: certificates, deposits and deadlines for landlords in England{% endblock %}
+{% block description %}Get ready for the national landlord register. Track gas, electrical and energy certificates, deposit deadlines, Right to Rent checks and HMO licences, with reminders before anything is due.{% endblock %}
+{% block head_extra %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "SoftwareApplication", "name": "Keyset", "applicationCategory": "BusinessApplication",
+     "operatingSystem": "Web", "url": public_url(request, "/"),
+     "description": "Compliance records and reminders for landlords in England.",
+     "offers": {"@type": "Offer", "price": price, "priceCurrency": "GBP"}},
+    {"@type": "FAQPage", "mainEntity": faq | map(attribute="ld") | list}
+  ]
+} | tojson }}
+</script>
+{% endblock %}
+{% block content %}
+{% from "_wallet.html" import wallet_card %}
+<section class="hero-band" aria-labelledby="hero-title">
+<div class="hero">
+  <div>
+    <h1 id="hero-title">Every certificate and deadline for your rentals, in one place.</h1>
+    <p class="lead">Upload your certificates and tenancy details. We work out every renewal and deadline, remind you before anything is due and prepare your pack for the new landlord register.</p>
+    <p class="deadline">Registration on the new landlord register opens 15 December 2026, region by region. The last deadline is in <span class="countdown" data-countdown="{{ days_to_deadline }}">{{ '{:,}'.format(days_to_deadline) }}</span> days (14 November 2027), and some regions are due as early as March. It costs &pound;65 per property a year.</p>
+    <div class="btn-row"><a class="btn btn-gold" href="#join">Join the founding list</a><form method="post" action="/demo" data-loading="Setting up your demo…"><button class="btn btn-quiet" type="submit">Try the demo</button></form></div>
+    <p class="muted small" style="margin-top:0.6rem">The demo opens a sample landlord account with three properties. No sign-up needed.</p>
+  </div>
+  <div class="hero-aside" aria-label="Example: the certificates for one rental">
+    <div class="demo-head"><strong>14 Elm Road</strong><span class="muted small">Example</span></div>
+    <ul class="wallet" tabindex="0" aria-label="Example certificates">
+      {{ wallet_card('gas_safety', 'Gas safety record', 'Valid until 14 January 2027', 'ok', 'Valid', 0, 'p') }}
+      {{ wallet_card('eicr', 'Electrical report (EICR)', 'Expires in 30 days. We\'ll remind you at 60, 30 and 7 days.', 'due_soon', 'Due soon', 1, 'p') }}
+      {{ wallet_card('epc', 'Energy certificate (EPC)', 'Rating D, valid until March 2030', 'ok', 'Valid', 2, 'p') }}
+    </ul>
+    <p class="small demo-note wallet-hint" style="margin:0.75rem 0 0">Swipe to see each certificate.</p>
+  </div>
+</div>
+</section>
+
+<section class="stakes" aria-labelledby="stakes-title">
+  <h2 id="stakes-title" class="reveal">Small slips now cost thousands</h2>
+  <p class="muted reveal">Councils and the Home Office can fine landlords for paperwork, not just for unsafe homes. These are the maximums.</p>
+  <dl class="ledger">
+    <div class="reveal"><dt>Letting a property that isn't on the new landlord register</dt><dd>Up to &pound;7,000<span>&pound;40,000 for repeat breaches</span></dd></div>
+    <div class="reveal"><dt>Breaking the electrical safety rules, such as letting without a valid EICR</dt><dd>Up to &pound;30,000</dd></div>
+    <div class="reveal"><dt>Letting to someone without checking their right to rent</dt><dd>Up to &pound;10,000<span>per tenant</span></dd></div>
+    <div class="reveal"><dt>Missing the 30-day deadline to protect a deposit</dt><dd>Up to 3&times;<span>the deposit, paid to the tenant</span></dd></div>
+  </dl>
+</section>
+
+<h2 id="tracks" class="reveal">What it keeps track of</h2>
+<ul class="tracks">
+  <li class="reveal"><h3>Gas, electrical and energy certificates</h3><p>Expiry dates, the EICR result and EPC rating, read from your files.</p></li>
+  <li class="reveal"><h3>Deposit deadlines</h3><p>The 30 days to protect it and give the prescribed information, and the 5-week cap.</p></li>
+  <li class="reveal"><h3>Right to Rent follow-ups</h3><p>When tenants with time-limited permission need checking again.</p></li>
+  <li class="reveal"><h3>HMO licences</h3><p>Expiry dates, with a reminder in time to renew with your council.</p></li>
+  <li class="reveal"><h3>Written terms for tenants</h3><p>A record of when you gave the written statement or Information Sheet.</p></li>
+  <li class="reveal"><h3>Landlord register pack</h3><p>The details the register asks for, ready to copy across.</p></li>
+  <li class="reveal"><h3>Evidence log</h3><p>Dated notes and files for repairs and disputes, which can't be edited afterwards.</p></li>
+  <li class="reveal"><h3>Your calendar</h3><p>Every date in Google, Outlook or Apple Calendar, as well as email reminders.</p></li>
+</ul>
+
+<h2 class="reveal">How it works</h2>
+<ol class="steps">
+  <li class="reveal"><h3>Upload your certificates</h3><p>Photos or PDFs of your gas safety record, electrical report and energy certificate.</p></li>
+  <li class="reveal"><h3>Check what we read</h3><p>Dates, certificate numbers and the energy rating are filled in for you. Approve them in one click.</p></li>
+  <li class="reveal"><h3>Get reminded, then register</h3><p>We email you before anything is due. When registration opens, copy your pack into the government service.</p></li>
+</ol>
+
+<ul class="promises reveal" aria-label="Our promises">
+  <li>You approve every detail before it counts</li>
+  <li>No ads, and we never sell your data</li>
+  <li>Delete everything yourself, any time</li>
+</ul>
+
+<h2 id="join" class="reveal">Founding member offer</h2>
+<div class="panel offer reveal">
+  <p class="price">&pound;{{ price }}<small>per month for all your properties, locked in for as long as you stay</small></p>
+  <div>
+    <ul class="included">
+      <li>Free until launch, with nothing to pay now</li>
+      <li>Everything above for every property you let</li>
+      <li>Help moving your existing records in</li>
+    </ul>
+    {% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+    <form class="signup" method="post" action="/waitlist" data-loading="Joining…">
+      <label class="field"><span>Email</span><input type="email" spellcheck="false" name="email" required autocomplete="email"></label>
+      <label class="field"><span>Properties you let</span>
+        <select name="properties_count">
+          <option value="">Choose</option>
+          <option value="1">1</option><option value="2">2</option><option value="3">3 to 5</option><option value="6">6 or more</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Join the founding list</button>
+    </form>
+    <p class="muted small" style="margin:0.75rem 0 0">We'll only email you about the launch. Unsubscribe or ask us to delete your email at any time. See our <a href="/privacy">privacy notice</a>.</p>
+  </div>
+</div>
+
+<h2 class="reveal">Questions</h2>
+{% for item in faq %}
+<details class="disclose reveal"><summary>{{ item.q }}</summary><div><p>{{ item.a }}</p></div></details>
+{% endfor %}
+
+<section class="closer reveal">
+  <h2>Get your records ready before the register opens</h2>
+  <p class="muted">Join now and lock in &pound;{{ price }} a month.</p>
+  <div class="btn-row"><a class="btn" href="#join">Join the founding list</a><form method="post" action="/demo"><button class="btn btn-quiet" type="submit">Try the demo first</button></form></div>
+</section>
+{% endblock %}

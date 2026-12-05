@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Registration pack: {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back no-print" href="/properties/{{ prop.id }}">Back to property</a>
+<div class="page-head">
+  <h1>Registration pack</h1>
+  <p>Everything to copy into the government's "Register your rental property" service. You complete the registration yourself, using your own identity check.</p>
+</div>
+
+{% if pack.ready_to_register %}
+  <div class="notice notice-ok"><p><strong>Ready to register.</strong> All required certificates are valid.</p></div>
+{% else %}
+  <div class="notice notice-warn"><p><strong>Not ready yet.</strong> Sort out the certificates marked below before you register.</p></div>
+{% endif %}
+
+{% if register is none %}
+<div class="notice notice-warn" role="status"><p><strong>This postcode isn't in England.</strong> The national landlord register and the deadlines in Keyset follow the rules for England. Wales, Scotland and Northern Ireland have their own schemes, such as Rent Smart Wales and the Scottish Landlord Register.</p></div>
+{% endif %}
+{% if register and register.deadline %}
+<p class="deadline-line"><strong>Register by {{ register.deadline | ukdate }}</strong> ({{ register.name }}{% if register.guessed %}, worked out from the postcode{% endif %}). {% if register.check %}This postcode area crosses a regional border: <a href="/properties/{{ prop.id }}/tenancy">confirm the region</a>.{% endif %}</p>
+{% endif %}
+
+<h2>Property details</h2>
+<div class="panel">
+  <dl class="facts">
+    <dt>Address</dt><dd>{{ pack.property.address }}</dd>
+    <dt>Postcode</dt><dd>{{ pack.property.postcode }}</dd>
+    <dt>Bedrooms</dt><dd>{{ pack.property.bedrooms }}</dd>
+    <dt>Number of occupants</dt><dd>{{ pack.property.occupants }}</dd>
+    <dt>Rent</dt><dd>&pound;{{ pack.property.rent_amount_gbp | money }}, {{ pack.property.rent_frequency.replace('_', ' ') }}</dd>
+    <dt>Bills included</dt><dd>{{ 'Yes' if pack.property.bills_included else 'No' }}</dd>
+  </dl>
+</div>
+
+<h2>Safety certificates to upload</h2>
+<table class="table">
+  <thead><tr><th scope="col">Certificate</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Certificate number</th></tr></thead>
+  <tbody>
+  {% for c in pack.certificates %}
+    <tr>
+      <td data-label="Certificate">{{ c.label }}{% if c.epc_rating %} (rating {{ c.epc_rating }}){% endif %}</td>
+      <td data-label="Status"><span class="status status-{{ c.status }}">{{ status_labels[c.status] }}</span></td>
+      <td data-label="Expires">{{ c.expiry | ukdate or 'Not recorded' }}</td>
+      <td data-label="Certificate number">{{ c.reference or 'Not recorded' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<p class="muted small" style="margin-top:1rem">Register fee: &pound;{{ pack.annual_fee_gbp }} a year for this property. This pack is a record-keeping aid, not legal advice.</p>
+<div class="btn-row no-print">
+  <button class="btn" type="button" data-print>Print or save as PDF</button>
+  <a class="btn btn-quiet" href="/api/properties/{{ prop.id }}/pack">Download data (JSON)</a>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Rent: {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ prop.id }}">Back to property</a>
+<div class="page-head">
+  <h1>Rent</h1>
+  <p>{{ prop.address }}. &pound;{{ prop.rent_amount_gbp | money }} every {{ period }}.</p>
+</div>
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+{% if not prop.tenancy_start %}
+<div class="notice notice-warn" role="status"><p><strong>Add the tenancy start date first.</strong> Rent is tracked from the start of the tenancy. <a href="/properties/{{ prop.id }}/tenancy">Add tenancy details</a></p></div>
+{% elif not prop.rent_amount_gbp %}
+<div class="notice notice-warn" role="status"><p><strong>Add the rent amount first.</strong> <a href="/properties/{{ prop.id }}/edit">Edit the property</a></p></div>
+{% else %}
+
+<div class="balance {{ 'is-owed' if pos.arrears >= prop.rent_amount_gbp else ('is-part' if pos.arrears > 0 else 'is-clear') }}">
+  <p class="balance-figure">{% if pos.arrears > 0 %}&pound;{{ pos.arrears | money }} <span>owed</span>{% elif pos.credit > 0 %}&pound;{{ pos.credit | money }} <span>paid in advance</span>{% else %}Up to date{% endif %}</p>
+  <p class="balance-sub">{{ pos.due_count }} payment{{ '' if pos.due_count == 1 else 's' }} due since {{ pos.start | ukdate }}, &pound;{{ pos.total_due | money }} in total. &pound;{{ pos.total_paid | money }} received.{% if pos.next_due %} Next due {{ pos.next_due | ukdate }}.{% endif %}</p>
+</div>
+
+{% if pos.arrears >= prop.rent_amount_gbp %}
+<div class="notice notice-warn" role="status">
+  <p><strong>Your tenant is behind on rent.</strong> A friendly conversation early often sorts things out. Your tenant may be able to get help from their council or Citizens Advice.</p>
+</div>
+{% endif %}
+
+<h2>Record a payment</h2>
+<div class="panel">
+  <form class="form-grid" method="post" action="/properties/{{ prop.id }}/rent/payments">
+    <label class="field"><span>Date received</span><input type="date" name="paid_on" value="{{ today }}" max="{{ today }}" required></label>
+    <label class="field"><span>Amount (&pound;)</span><input type="text" name="amount_gbp" inputmode="decimal" value="{{ '%.2f' | format(prop.rent_amount_gbp) }}" required></label>
+    <label class="field"><span>How it was paid</span>
+      <select name="method">{% for key, label in methods.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label class="field"><span>Note <span class="hint">Optional</span></span><input type="text" name="note" maxlength="300"></label>
+    <div class="wide"><button class="btn" type="submit">Record payment</button></div>
+  </form>
+</div>
+
+<h2>Statement</h2>
+{% if ledger %}
+<table class="table">
+  <thead><tr><th scope="col">Date</th><th scope="col">Item</th><th scope="col" class="num">Due</th><th scope="col" class="num">Paid</th><th scope="col" class="num">Balance</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for line in ledger %}
+    <tr>
+      <td data-label="Date" style="white-space:nowrap">{{ line.date | ukdate }}</td>
+      <td data-label="Item">{{ line.label }}{% if line.payment %}<br><span class="muted small">{{ methods.get(line.payment.method, line.payment.method) }}{% if line.payment.note %}: {{ line.payment.note }}{% endif %}</span>{% endif %}</td>
+      <td data-label="Due" class="num">{% if line.charge is not none %}&pound;{{ line.charge | money }}{% endif %}</td>
+      <td data-label="Paid" class="num">{% if line.paid is not none %}&pound;{{ line.paid | money }}{% endif %}</td>
+      <td data-label="Balance" class="num">{% if line.balance > 0 %}&pound;{{ line.balance | money }} owed{% elif line.balance < 0 %}&pound;{{ (-line.balance) | money }} ahead{% else %}&pound;0.00{% endif %}</td>
+      <td>{% if line.payment %}<form method="post" action="/rent-payments/{{ line.payment.id }}/delete"><button class="link-button" type="submit">Remove<span class="visually-hidden"> payment of &pound;{{ line.paid | money }} on {{ line.date | ukdate }}</span></button></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="btn-row"><a class="btn btn-quiet btn-small" href="/properties/{{ prop.id }}/rent.csv">Download the full statement (CSV)</a></div>
+{% else %}
+<p class="muted">The first rent payment is due on {{ pos.start | ukdate }}.</p>
+{% endif %}
+
+<details class="disclose" style="margin-top:1.5rem">
+  <summary>Rent settings</summary>
+  <div>
+    <form class="form-grid" method="post" action="/properties/{{ prop.id }}/rent/settings">
+      <label class="field"><span>Track rent from</span><input type="date" name="rent_tracking_from" value="{{ prop.rent_tracking_from or '' }}">
+        <span class="hint">The first due date to count. Leave blank to start from the tenancy start ({{ prop.tenancy_start | ukdate }}). Useful if the tenancy began before you started using Keyset.</span></label>
+      <div class="wide"><button class="btn btn-quiet" type="submit">Save settings</button></div>
+    </form>
+  </div>
+</details>
+{% endif %}
+{% endblock %}

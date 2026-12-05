@@ -1,0 +1,15 @@
+<form class="form-grid" method="post" action="/properties">
+  <label class="field wide"><span>Address</span><input type="text" name="address" required autocomplete="street-address" placeholder="e.g. 14 Elm Road, London"></label>
+  <label class="field"><span>Postcode</span><input type="text" name="postcode" required autocomplete="postal-code"></label>
+  <label class="field"><span>Bedrooms</span><input type="number" name="bedrooms" value="1" min="0" inputmode="numeric"></label>
+  <label class="field"><span>People living there</span><input type="number" name="occupants" value="1" min="0" inputmode="numeric"></label>
+  <label class="field"><span>Rent (&pound;)</span><input type="number" step="0.01" name="rent_amount_gbp" value="0" min="0" inputmode="decimal"></label>
+  <label class="field"><span>Rent is paid</span>
+    <select name="rent_frequency">
+      <option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="four_weekly">Every 4 weeks</option>
+    </select>
+  </label>
+  <label class="check wide"><input type="checkbox" name="has_gas" value="true" checked><span>The property has a gas supply <span class="muted">(so it needs a gas safety record)</span></span></label>
+  <label class="check wide"><input type="checkbox" name="bills_included" value="true"><span>Bills are included in the rent</span></label>
+  <div class="wide"><button class="btn" type="submit">Add property</button></div>
+</form>

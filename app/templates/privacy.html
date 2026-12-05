@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice | Keyset{% endblock %}
+{% block description %}How Keyset collects, uses and protects your personal information, and your rights under UK data protection law.{% endblock %}
+{% block content %}
+<article class="prose">
+<div class="page-head">
+  <h1>Privacy notice</h1>
+  <p>Last updated {{ legal.updated }}</p>
+</div>
+
+<p>This notice explains what personal information Keyset collects, why, who we share it with and your rights. We follow UK data protection law (the UK GDPR and the Data Protection Act 2018).</p>
+
+<h2>Who we are</h2>
+<p>Keyset is run by {{ legal.name }}, the data controller for the information described here. Contact us about anything in this notice at {% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}<strong>[contact email not set]</strong>{% endif %}.</p>
+
+<h2>What we collect</h2>
+<ul>
+  <li><strong>Your account:</strong> your name, email address and password. We store only a scrambled version (a hash) of your password, never the password itself.</li>
+  <li><strong>Your properties:</strong> addresses, postcodes, bedrooms, number of people living there, rent and whether bills are included.</li>
+  <li><strong>Certificates you upload:</strong> the files and the details read from them (dates, reference numbers, energy rating, inspection result). Certificates can include names, such as the engineer's or the tenant's.</li>
+  <li><strong>Tenancy details:</strong> tenancy start date, deposit amount and dates, protection scheme, HMO licence number and expiry.</li>
+  <li><strong>Right to Rent records:</strong> each tenant's name, the date you checked them, whether their permission to stay is time-limited and, if so, when it ends. We don't ask for or store passport, visa or other document details.</li>
+  <li><strong>Evidence log:</strong> the notes and files you choose to add, such as messages or photos.</li>
+  <li><strong>Founding list:</strong> if you join, your email address, how many properties you let and the price you were shown.</li>
+  <li><strong>Technical information:</strong> to stop people guessing passwords, we briefly keep failed login attempts (email and IP address) in memory for 15 minutes. Our hosting provider keeps standard server logs.</li>
+</ul>
+
+<h2>Why we use it, and our legal basis</h2>
+<ul>
+  <li><strong>To provide the service you signed up for</strong> (contract): storing your records, reading certificates, working out deadlines, sending reminders and preparing your registration pack.</li>
+  <li><strong>To keep the service secure</strong> (legitimate interests): login protection and logs that help us find and fix problems.</li>
+  <li><strong>To tell you about the launch</strong> (consent): if you join the founding list. You can withdraw at any time by emailing us.</li>
+  <li><strong>To set our price</strong> (legitimate interests): we count how many visitors see each price and how many join. These are totals; you can <a href="/cookies">opt out</a>.</li>
+</ul>
+<p>You are responsible for having a lawful reason to give us your tenants' details. Landlords keep this kind of record to meet their legal duties, and we only use it to help you do that.</p>
+
+<h2>Who we share it with</h2>
+<p>We don't sell your information or use it for advertising. We use these service providers to run Keyset, under contracts that require them to protect it:</p>
+<ul>
+  <li><strong>Hosting provider:</strong> stores the database and uploaded files.</li>
+  <li><strong>Email provider:</strong> sends reminder and password reset emails.</li>
+  <li><strong>Anthropic (Claude):</strong> when you upload a certificate, the file is sent to Anthropic's AI service to read the dates and details. Anthropic processes it on our behalf and, under its commercial terms, doesn't use it to train its models. This may involve a transfer to the United States, protected by the safeguards UK law requires.</li>
+</ul>
+<p>We may also share information if the law requires it.</p>
+
+<h2>How long we keep it</h2>
+<ul>
+  <li>Your account and records: until you delete your account. You can do this yourself in Settings, and it removes everything immediately, including uploaded files. Copies in backups are overwritten within 30 days.</li>
+  <li>Founding list emails: until launch plus 12 months, or sooner if you ask.</li>
+  <li>Password reset links: they stop working after 1 hour.</li>
+</ul>
+
+<h2>Your rights</h2>
+<p>You can ask us to give you a copy of your information, correct it, delete it, restrict or object to how we use it, or move it to another service. Email us and we'll reply within one month. If you're unhappy with how we handle your information, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk</a>.</p>
+
+<h2>Cookies</h2>
+<p>We use a small number of cookies. See the <a href="/cookies">cookie notice</a>.</p>
+
+<h2>Changes</h2>
+<p>If we change this notice, we'll update the date at the top and, for important changes, email account holders.</p>
+</article>
+{% endblock %}

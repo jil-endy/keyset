@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Page not found' if status == 404 else 'Something needs fixing' }} | Keyset{% endblock %}
+{% block content %}
+<div class="narrow">
+  {% if status == 404 %}
+    <h1>Page not found</h1>
+    <p class="muted" style="margin-top:0.5rem">This page doesn't exist, or it belongs to another account.</p>
+  {% else %}
+    <h1>That didn't work</h1>
+    <div class="notice notice-error" role="alert" style="margin-top:1rem"><p>{{ detail }}</p></div>
+  {% endif %}
+  <div class="btn-row">
+    {% if back %}<a class="btn" href="{{ back }}">Go back and fix it</a>{% endif %}
+    <a class="btn btn-quiet" href="/">Go to your rentals</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Settings | Keyset{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Settings</h1>
+  <p>Logged in as {{ user.email }}</p>
+</div>
+
+<h2>Email reminders</h2>
+<div class="panel">
+  <form class="form-stack" method="post" action="/settings/reminders">
+    <label class="check"><input type="checkbox" name="enabled" value="true" {% if user.reminders_enabled %}checked{% endif %}><span>Email me before certificates and licences expire (60, 30 and 7 days before, and on the day) and before deposit and Right to Rent deadlines</span></label>
+    <div><button class="btn btn-quiet" type="submit">Save reminder settings</button></div>
+  </form>
+</div>
+
+<h2>Monthly action plan</h2>
+<div class="panel">
+  <form class="form-stack" method="post" action="/settings/digest">
+    <label class="check"><input type="checkbox" name="enabled" value="true" {% if user.digest_enabled is not false %}checked{% endif %}><span>Email me a short list of what needs doing at the start of each month</span></label>
+    <div><button class="btn btn-quiet" type="submit">Save</button></div>
+  </form>
+</div>
+
+<div class="js-only">
+<h2 id="sounds">Sounds</h2>
+<div class="panel">
+  <label class="check"><input type="checkbox" data-sound-switch><span>Play quiet sounds: a soft click when you approve something and a gentle chime when a certificate has been read<span class="hint">Off unless you turn it on. Saved on this device only.</span></span></label>
+  <p class="small muted" style="margin:0.75rem 0 0" data-sound-status aria-live="polite"></p>
+</div>
+</div>
+
+<h2>Calendar</h2>
+<div class="panel">
+  <p>Add this private link to Google, Outlook or Apple Calendar. Renewal dates appear automatically and update when you add certificates.</p>
+  <label class="field"><span>Your calendar link</span>
+    <input type="text" readonly value="{{ calendar_url }}" data-select-all id="calendar-link">
+  </label>
+  <p class="muted small" style="margin-top:0.6rem">Keep this link private. Anyone who has it can see your renewal dates.</p>
+  <a class="btn btn-quiet btn-small" href="/calendar.ics">Download a one-off calendar file</a>
+</div>
+
+<h2>Subscription</h2>
+<div class="panel">
+  <p style="margin-top:0">{% if user.plan_status == 'active' %}You're on the {{ user.plan_interval }}ly plan{% if user.renews_on %}, renewing on {{ user.renews_on | ukdate }}{% endif %}.{% elif user.plan_status == 'cancelling' %}Your plan is cancelled{% if user.renews_on %} and ends on {{ user.renews_on | ukdate }}{% endif %}.{% else %}You're not paying for anything.{% endif %}</p>
+  <a class="btn btn-quiet" href="/billing">Manage subscription</a>
+</div>
+
+<h2>Reports and your data</h2>
+<div class="panel">
+  <p style="margin-top:0">Download a PDF compliance report to share with a lender, letting agent, insurer or council. Or download everything we hold about you, including your uploaded files.</p>
+  <div class="btn-row" style="margin-top:0.5rem">
+    <a class="btn btn-quiet" href="/report.pdf">Download compliance report (PDF)</a>
+    <a class="btn btn-quiet" href="/settings/export.zip">Download all my data (ZIP)</a>
+  </div>
+</div>
+
+{% if not user.is_demo %}
+<h2>Delete your account</h2>
+<div class="panel">
+  <p style="margin-top:0">This permanently deletes your account, properties, certificates, tenancy records, evidence log and every uploaded file. It can't be undone, so download anything you want to keep first.</p>
+  {% if delete_error %}<div class="notice notice-error" role="alert"><p>{{ delete_error }}</p></div>{% endif %}
+  <form class="form-stack" method="post" action="/settings/delete-account">
+    <label class="field"><span>Enter your password to confirm</span><input type="password" name="password" required autocomplete="current-password"></label>
+    <div><button class="btn btn-danger" type="submit">Delete my account and data</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

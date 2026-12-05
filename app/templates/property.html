@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/">Back to your rentals</a>
+<div class="page-head">
+  <h1 style="view-transition-name: property-{{ prop.id }}">{{ prop.address }}</h1>
+  <p>{{ prop.postcode }} &middot; {{ prop.bedrooms }} bedroom{{ '' if prop.bedrooms == 1 else 's' }} &middot; {{ prop.occupants }} {{ 'person' if prop.occupants == 1 else 'people' }} &middot; &pound;{{ prop.rent_amount_gbp | money }} {{ prop.rent_frequency.replace('_', ' ') }}</p>
+</div>
+
+<nav class="subnav" aria-label="This property">
+  <a href="/properties/{{ prop.id }}/rent">Rent</a>
+  <a href="/properties/{{ prop.id }}/repairs">Repairs{% if counts.open_repairs %} <span class="count">{{ counts.open_repairs }} open</span>{% endif %}</a>
+  <a href="/properties/{{ prop.id }}/inventories">Inventories{% if counts.inventories %} <span class="count">{{ counts.inventories }}</span>{% endif %}</a>
+  <a href="/properties/{{ prop.id }}/evidence">Evidence log</a>
+  <a href="/properties/{{ prop.id }}/pack">Registration pack</a>
+</nav>
+
+{% if not in_england %}
+<div class="notice notice-warn" role="status"><p><strong>This postcode isn't in England.</strong> Keyset follows the rules for England, so some deadlines here may not apply. Wales, Scotland and Northern Ireland have their own landlord schemes.</p></div>
+{% endif %}
+
+{% if pending %}
+<div class="notice notice-warn" role="status">
+  <p><strong>Waiting for your approval.</strong> {{ pending | length }} upload{{ '' if pending | length == 1 else 's' }} won't count until you check {{ 'it' if pending | length == 1 else 'them' }}.</p>
+  {% for p in pending %}
+    <p><a href="/certificates/{{ p.id }}/review">Check the {{ labels[CertType(p.cert_type)] | lower }}</a></p>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% from "_wallet.html" import wallet_card %}
+<h2>Certificates</h2>
+<ul class="wallet wallet-property" tabindex="0" aria-label="Certificates, most urgent last">
+  {% for c in wallet_checks %}
+  {% call wallet_card(c.cert_type.value, labels[c.cert_type], (c.message.split(': ', 1)[1] if ': ' in c.message else c.message) | sentence, c.status.value, status_labels[c.status.value], loop.index0) %}
+    {% if c.status.value != 'ok' %}<a class="btn btn-small" href="#upload">Upload a new one</a>{% endif %}
+  {% endcall %}
+  {% endfor %}
+</ul>
+<p class="small muted wallet-hint">Swipe to see each certificate.</p>
+
+<h2 id="tenancy">Tenancy checks</h2>
+{% if legal %}
+<ul class="files">
+  {% for c in legal %}
+  <li class="file compact is-{{ c.status.value }}" style="--i: {{ loop.index0 }}">
+    <div>
+      <h3>{{ c.label }}</h3>
+      <p class="file-meta">{{ c.message }}</p>
+    </div>
+    <div class="file-actions">
+      <span class="status status-{{ c.status.value }}">{{ c.ok_label if c.status.value == 'ok' else status_labels[c.status.value] }}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if not is_let %}
+<p class="muted">{{ 'Is this property let? ' if not legal else '' }}Add the tenancy start date to track the deposit deadlines, written terms and Right to Rent checks.</p>
+{% endif %}
+<div class="btn-row" style="margin-top:0.75rem"><a class="btn btn-quiet" href="/properties/{{ prop.id }}/tenancy">{{ 'Update tenancy details' if is_let or legal else 'Add tenancy details' }}</a></div>
+
+{% if approved %}
+<h2 id="uploaded">Uploaded certificates</h2>
+<table class="table">
+  <thead><tr><th scope="col">Certificate</th><th scope="col">Inspected</th><th scope="col">Expires</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+  <tbody>
+  {% for c in approved %}
+    <tr>
+      <td data-label="Certificate">{{ labels[CertType(c.cert_type)] }}{% if c.reference %}<br><span class="muted small">{{ c.reference }}</span>{% endif %}</td>
+      <td data-label="Inspected">{{ c.issue_date | ukdate or 'Not recorded' }}</td>
+      <td data-label="Expires">{{ c.expiry_date | ukdate or 'Standard period' }}</td>
+      <td><div class="cell-actions">{% if c.file_name %}<a href="/certificates/{{ c.id }}/file" target="_blank" rel="noopener">View file</a>{% endif %}<a href="/certificates/{{ c.id }}/review">Correct details</a>
+        {% if c.file_name %}<form method="post" action="/certificates/{{ c.id }}/send"><button class="link-button" type="submit">Send to tenants</button></form>{% endif %}</div>
+        {% if c.given_to_tenants_on %}<span class="muted small">Tenants given a copy {{ c.given_to_tenants_on | ukdate }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2 id="upload">Upload a certificate</h2>
+<div class="panel">
+  <form class="form-stack" method="post" action="/properties/{{ prop.id }}/certificates" enctype="multipart/form-data" data-loading="Reading your certificate…">
+    <label class="dropzone">
+      <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span class="dropzone-title">Drop a certificate here, or click to choose a file</span>
+      <span class="muted small">PDF or photo of a gas safety record, EICR or EPC, up to 10 MB</span>
+      <span class="dropzone-file" aria-live="polite"></span>
+      <input type="file" name="file" accept=".pdf,image/*" required aria-label="Certificate file">
+    </label>
+    <p class="muted small">We read the dates and certificate number for you. You'll check them before anything is saved.</p>
+    <div><button class="btn" type="submit">Upload certificate</button></div>
+  </form>
+</div>
+
+<div class="btn-row">
+  <a class="btn btn-quiet" href="/properties/{{ prop.id }}/pack">Open registration pack</a>
+  <a class="btn btn-quiet" href="/properties/{{ prop.id }}/edit">Edit property</a>
+</div>
+{% endblock %}

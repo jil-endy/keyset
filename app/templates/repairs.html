@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Repairs: {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ prop.id }}">Back to property</a>
+<div class="page-head">
+  <h1>Repairs</h1>
+  <p>{{ prop.address }}. Log each repair the day it's reported. We work out the deadline for each step, remind you, and copy every step into the evidence log.</p>
+</div>
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+<details class="disclose" {% if not rows %}open{% endif %}>
+  <summary>Log a repair</summary>
+  <div>
+    <form class="form-grid" method="post" action="/properties/{{ prop.id }}/repairs">
+      <label class="field"><span>Date the tenant reported it</span><input type="date" name="reported_on" value="{{ today }}" max="{{ today }}" required></label>
+      <label class="field wide"><span>What's wrong</span><input type="text" name="title" maxlength="200" placeholder="e.g. Black mould on the bedroom ceiling" required></label>
+      <fieldset class="field wide">
+        <legend>How urgent is it?</legend>
+        {% for key, c in categories.items() %}
+        <label class="check"><input type="radio" name="category" value="{{ key }}" {% if key == 'routine' %}checked{% endif %}><span><strong>{{ c.label }}.</strong> {{ c.hint }} <span class="muted">{{ c.rule }}</span></span></label>
+        {% endfor %}
+      </fieldset>
+      <label class="field wide"><span>Details <span class="hint">Optional</span></span><textarea name="details" rows="3" maxlength="3000"></textarea></label>
+      <div class="wide"><button class="btn" type="submit">Log repair</button></div>
+    </form>
+  </div>
+</details>
+
+<h2>Repair log</h2>
+{% if rows %}
+<ul class="files">
+  {% for row in rows %}{% set r = row.r %}
+  <li class="file is-{{ row.status.value }}" id="repair-{{ r.id }}">
+    <div>
+      <h3>{{ r.title }}</h3>
+      <p class="file-meta">{{ categories[r.category].label }}. Reported {{ r.reported_on | ukdate }}.
+        {% if r.investigated_on %} Investigated {{ r.investigated_on | ukdate }}.{% endif %}
+        {% if r.summary_sent_on %} Summary sent {{ r.summary_sent_on | ukdate }}.{% endif %}
+        {% if r.made_safe_on %} Made safe {{ r.made_safe_on | ukdate }}.{% endif %}
+        {% if r.completed_on %} Finished {{ r.completed_on | ukdate }}.{% endif %}</p>
+      {% if r.details %}<p class="file-meta">{{ r.details }}</p>{% endif %}
+      {% if row.step %}<p class="file-meta"><strong>{{ row.step[0] }} by {{ row.step[1] | ukdate }}.</strong></p>{% endif %}
+      {% if row.late %}<p class="file-meta">Done late: {{ row.late | join(', ') }}.</p>{% endif %}
+      {% if not r.completed_on %}
+      <form class="inline-form" method="post" action="/repairs/{{ r.id }}/step">
+        <label class="visually-hidden" for="step-{{ r.id }}">Step</label>
+        <select id="step-{{ r.id }}" name="step">
+          {% if r.category == 'damp_mould' and not r.investigated_on %}<option value="investigated_on">Investigated</option>{% endif %}
+          {% if r.category == 'damp_mould' and r.investigated_on and not r.summary_sent_on %}<option value="summary_sent_on">Written summary sent</option>{% endif %}
+          {% if r.category in ('emergency', 'damp_mould') and not r.made_safe_on %}<option value="made_safe_on">Made safe</option>{% endif %}
+          <option value="completed_on">Repair finished</option>
+        </select>
+        <label class="visually-hidden" for="on-{{ r.id }}">Date</label>
+        <input id="on-{{ r.id }}" type="date" name="on" value="{{ today }}" max="{{ today }}" required>
+        <button class="btn btn-quiet btn-small" type="submit">Record step</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="file-actions">
+      <span class="status status-{{ row.status.value }}">{{ 'Done' if r.completed_on else ('Nothing due' if row.status.value == 'ok' else status_labels[row.status.value]) }}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No repairs logged yet.</p>
+{% endif %}
+
+<details class="disclose" style="margin-top:1.5rem">
+  <summary>Where these timescales come from</summary>
+  <div>
+    <p>Emergency and damp-and-mould timescales follow Awaab's Law. It has applied to social housing since 27 October 2025, and the government plans to extend it to private renting. Until then, meeting these timescales is good practice and strong evidence if a tenant complains to the council or the Landlord Ombudsman.</p>
+    <p>Working days don't include weekends or bank holidays, and the day after the report is day 1. Urgent and routine timescales are our suggestions, not legal deadlines.</p>
+  </div>
+</details>
+{% endblock %}

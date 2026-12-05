@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Check certificate details | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ cert.property_id }}">Back to property</a>
+<div class="page-head"{% if cert.extracted_by in ('ai', 'text_rules') and not cert.approved %} data-sound-on-load="chime"{% endif %}>
+  <h1>{{ 'Correct these details' if cert.approved else 'Check these details' }}</h1>
+  {% if cert.extracted_by in ('ai', 'text_rules') and not cert.approved %}
+    <p>We read these from your file. Compare them with the certificate, fix anything that's wrong, then approve.</p>
+  {% elif not cert.approved %}
+    <p>We couldn't read this file automatically. Copy the details from the certificate, then approve.</p>
+  {% else %}
+    <p>Change anything that's wrong, then approve again.</p>
+  {% endif %}
+  {% if cert.file_name %}<p><a href="/certificates/{{ cert.id }}/file" target="_blank" rel="noopener">Open the uploaded file</a> <span class="muted small">(opens in a new tab)</span></p>{% endif %}
+</div>
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+{% if note %}<div class="notice notice-warn" role="status"><p>{{ note }}</p></div>{% endif %}
+
+<div class="panel">
+  <form class="form-grid" method="post" action="/certificates/{{ cert.id }}/approve" data-loading="Saving…" data-sound="click">
+    <label class="field wide"><span>Certificate type</span>
+      <select name="cert_type">
+        {% for key, label in labels.items() %}
+          <option value="{{ key.value }}" {% if v.cert_type == key.value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Inspection or issue date</span><input type="date" name="issue_date" value="{{ v.issue_date }}"></label>
+    <label class="field"><span>Expiry or next due date <span class="hint">Leave blank to use the standard period</span></span><input type="date" name="expiry_date" value="{{ v.expiry_date }}"></label>
+    <label class="field"><span>EPC rating <span class="hint">EPCs only, A to G</span></span><input type="text" name="epc_rating" maxlength="1" value="{{ v.epc_rating }}" style="max-width:6rem" autocapitalize="characters"></label>
+    <label class="field"><span>EICR result <span class="hint">EICRs only, from the overall assessment</span></span>
+      <select name="outcome">
+        <option value="">Choose</option>
+        {% for key, label in outcomes.items() %}<option value="{{ key }}" {% if v.outcome == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field wide"><span>Certificate number</span><input type="text" name="reference" value="{{ v.reference }}"></label>
+    <label class="field wide"><span>Date you gave tenants a copy <span class="hint">Optional. Gas and electrical reports must reach existing tenants within 28 days of the check, and new tenants before they move in. EPCs go to new tenants too.</span></span><input type="date" name="given_to_tenants_on" value="{{ v.given_to_tenants_on }}"></label>
+    <div class="wide"><button class="btn" type="submit">Approve</button></div>
+  </form>
+</div>
+{% endblock %}

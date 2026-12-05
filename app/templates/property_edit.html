@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ prop.id }}">Back to property</a>
+<div class="page-head"><h1>Edit property</h1></div>
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+<div class="panel">
+  <form class="form-grid" method="post" action="/properties/{{ prop.id }}/edit">
+    <label class="field wide"><span>Address</span><input type="text" name="address" value="{{ prop.address }}" required autocomplete="street-address"></label>
+    <label class="field"><span>Postcode</span><input type="text" name="postcode" value="{{ prop.postcode }}" required autocomplete="postal-code"></label>
+    <label class="field"><span>Bedrooms</span><input type="number" name="bedrooms" value="{{ prop.bedrooms }}" min="0" inputmode="numeric"></label>
+    <label class="field"><span>People living there</span><input type="number" name="occupants" value="{{ prop.occupants }}" min="0" inputmode="numeric"></label>
+    <label class="field"><span>Rent (&pound;)</span><input type="number" step="0.01" name="rent_amount_gbp" value="{{ prop.rent_amount_gbp }}" min="0" inputmode="decimal"></label>
+    <label class="field"><span>Rent is paid</span>
+      <select name="rent_frequency">
+        {% for key, label in [("monthly", "Monthly"), ("weekly", "Weekly"), ("four_weekly", "Every 4 weeks")] %}
+        <option value="{{ key }}" {% if prop.rent_frequency == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="check wide"><input type="checkbox" name="has_gas" value="true" {% if prop.has_gas %}checked{% endif %}><span>The property has a gas supply <span class="muted">(so it needs a gas safety record)</span></span></label>
+    <label class="check wide"><input type="checkbox" name="bills_included" value="true" {% if prop.bills_included %}checked{% endif %}><span>Bills are included in the rent</span></label>
+    <div class="wide"><button class="btn" type="submit">Save property details</button></div>
+  </form>
+</div>
+
+<h2>Delete this property</h2>
+<div class="panel">
+  <p>This permanently removes the property, its certificates and their files. A property with entries in its evidence log can't be deleted, so the record stays available for disputes.</p>
+  <form class="form-stack" method="post" action="/properties/{{ prop.id }}/delete">
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required><span>Yes, permanently delete {{ prop.address }} and its certificates</span></label>
+    <div><button class="btn btn-danger" type="submit">Delete property</button></div>
+  </form>
+</div>
+{% endblock %}

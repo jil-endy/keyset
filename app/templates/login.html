@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Log in | Keyset{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Log in</h1>
+  <p class="muted" style="margin-top:0.5rem">Pick up where you left off with your rentals.</p>
+  {% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  <div class="panel">
+    <form class="form-stack" method="post" action="/login" data-loading="Logging in…">
+      <label class="field"><span>Email</span><input type="email" spellcheck="false" name="email" value="{{ email }}" required autocomplete="email"></label>
+      <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
+      <div><button class="btn" type="submit">Log in</button></div>
+    </form>
+  </div>
+  <p class="small" style="margin-top:1rem"><a href="/forgot">Forgot your password?</a></p>
+  <p class="small muted">No account yet? <a href="/signup">Create one</a></p>
+</div>
+{% endblock %}

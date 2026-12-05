@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Ask AI | Keyset{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Ask about your rentals</h1>
+  <p>Answers use your records and the current rules for landlords in England. It's information, not legal advice.</p>
+</div>
+
+{% if not ai_on %}
+<div class="notice notice-warn" role="status"><p>The full AI assistant isn't switched on yet. For now it replies with your action plan.</p></div>
+{% endif %}
+
+<div class="chat" aria-live="polite">
+  {% for m in messages %}
+    <div class="bubble bubble-{{ m.role }}" {% if loop.last %}id="latest"{% endif %}>
+      <span class="visually-hidden">{{ 'You asked:' if m.role == 'user' else 'Answer:' }}</span>
+      {% if m.role == 'user' %}<p>{{ m.content }}</p>{% else %}{{ m.content | answer }}{% endif %}
+    </div>
+  {% else %}
+    <div class="chat-empty">
+      <p class="muted">Try one of these, or ask your own question.</p>
+    </div>
+  {% endfor %}
+</div>
+
+{% if not messages %}
+<ul class="suggestions" aria-label="Suggested questions">
+  {% for q in suggestions %}
+  <li><form method="post" action="/assistant" data-loading="Thinking…"><input type="hidden" name="question" value="{{ q }}"><button class="chip" type="submit">{{ q }}</button></form></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+<form class="ask" method="post" action="/assistant" data-loading="Thinking…">
+  <label class="field"><span>Your question</span>
+    <textarea name="question" rows="3" maxlength="1500" required placeholder="For example: is my deposit protected in time?">{{ draft }}</textarea>
+  </label>
+  <div class="btn-row" style="margin-top:0.75rem">
+    <button class="btn" type="submit">Ask</button>
+    <span class="muted small">{{ remaining }} question{{ '' if remaining == 1 else 's' }} left today</span>
+  </div>
+</form>
+{% if messages %}
+<form method="post" action="/assistant/clear" style="margin-top:1.5rem"><button class="link-button" type="submit">Clear conversation</button></form>
+{% endif %}
+{% endblock %}

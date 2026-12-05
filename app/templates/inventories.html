@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Inventories: {{ prop.address }} | Keyset{% endblock %}
+{% block content %}
+<a class="back" href="/properties/{{ prop.id }}">Back to property</a>
+<div class="page-head">
+  <h1>Inventories</h1>
+  <p>{{ prop.address }}. Record each room's condition with photos when tenants move in and out. Every photo gets a digital fingerprint and the date it was added, and a signed-off inventory can't be changed.</p>
+</div>
+{% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+
+{% if inventories %}
+<ul class="files">
+  {% for inv in inventories %}
+  <li class="file compact {{ 'is-ok' if inv.locked_at else 'is-due_soon' }}">
+    <div>
+      <h3><a class="file-title" href="/inventories/{{ inv.id }}">{{ kinds[inv.kind] }} on {{ inv.conducted_on | ukdate }}</a></h3>
+      <p class="file-meta">{{ inv.items | length }} item{{ '' if inv.items | length == 1 else 's' }}{% if inv.tenant_names %}. Tenants: {{ inv.tenant_names }}{% endif %}</p>
+    </div>
+    <div class="file-actions"><span class="status status-{{ 'ok' if inv.locked_at else 'due_soon' }}">{{ 'Signed off' if inv.locked_at else 'Draft' }}</span></div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No inventories yet.</p>
+{% endif %}
+
+<h2>Start an inventory</h2>
+<div class="panel">
+  <form class="form-grid" method="post" action="/properties/{{ prop.id }}/inventories">
+    <fieldset class="field wide">
+      <legend>Type</legend>
+      {% for key, label in kinds.items() %}<label class="check"><input type="radio" name="kind" value="{{ key }}" {% if loop.first %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    </fieldset>
+    <label class="field"><span>Date</span><input type="date" name="conducted_on" value="{{ today }}" max="{{ today }}" required></label>
+    <label class="field"><span>Tenants present <span class="hint">Optional</span></span><input type="text" name="tenant_names" maxlength="300"></label>
+    <label class="check wide"><input type="checkbox" name="copy_from_check_in" value="true" checked><span>For a check-out, start from the rooms and items in the last signed check-in</span></label>
+    <label class="field wide"><span>Notes <span class="hint">Optional: meter readings, keys handed over</span></span><textarea name="notes" rows="2" maxlength="3000"></textarea></label>
+    <div class="wide"><button class="btn" type="submit">Start inventory</button></div>
+  </form>
+</div>
+{% endblock %}
