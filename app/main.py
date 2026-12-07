@@ -50,7 +50,6 @@ from app.models import (
     Inventory,
     SubscriptionEvent,
     Transaction,
-    LandingVisit,
     AssistantMessage,
     PasswordResetToken,
     Property,
@@ -86,8 +85,11 @@ EVIDENCE_TYPES = ALLOWED_TYPES | {"text/plain", "message/rfc822"}
 # Every let property in England must be on the PRS Database by this date.
 REGISTER_DEADLINE = date(2027, 11, 14)
 
-# Founding-member price split test (monthly, Essentials plan).
-PRICE_VARIANTS = {"a": 9, "b": 15}
+# The founding price: £15 a month for all of a landlord's properties (set PLAN_MONTHLY_GBP to change it).
+def founding_price() -> int | float:
+    from app.billing import prices
+    monthly = prices()["month"]
+    return int(monthly) if monthly == int(monthly) else monthly
 
 LANDING_FAQ = [
     ("What is the new landlord register?",
@@ -154,7 +156,7 @@ templates.env.filters["money"] = lambda v: f"{v:,.2f}"
 templates.env.globals["legal"] = {
     "name": os.getenv("LEGAL_NAME", "").strip() or "Keyset",
     "email": os.getenv("CONTACT_EMAIL", "").strip(),
-    "updated": "25 November 2026",
+    "updated": "7 December 2026",
 }
 templates.env.globals["admin_emails"] = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
 login_limiter = LoginLimiter()
@@ -484,10 +486,7 @@ def logout(request: Request, session: Session = Depends(get_session)):
         session.commit()
     except LoginRequired:
         pass
-    opted_out = request.session.get("price_test_opt_out")
     request.session.clear()
-    if opted_out:  # keep the visitor's price-test opt-out
-        request.session["price_test_opt_out"] = True
     return RedirectResponse("/login", status_code=303)
 
 
@@ -507,7 +506,7 @@ def update_reminders(request: Request, enabled: bool = Form(False), user: User =
     return RedirectResponse("/settings", status_code=303)
 
 
-# ---------- legal pages, cookie opt-out and account deletion ----------
+# ---------- legal pages and account deletion ----------
 
 @app.get("/privacy", response_class=HTMLResponse)
 def privacy_page(request: Request, session: Session = Depends(get_session)):
@@ -521,22 +520,7 @@ def terms_page(request: Request, session: Session = Depends(get_session)):
 
 @app.get("/cookies", response_class=HTMLResponse)
 def cookies_page(request: Request, session: Session = Depends(get_session)):
-    return templates.TemplateResponse(request, "cookies.html", {
-        "user": _optional_user(request, session),
-        "opted_out": bool(request.session.get("price_test_opt_out")),
-    })
-
-
-@app.post("/cookies/price-test")
-def price_test_choice(request: Request, choice: str = Form("out")):
-    if choice == "out":
-        request.session.pop("price_variant", None)
-        request.session["price_test_opt_out"] = True
-        flash(request, "You're out of the price test. We won't count your visits.")
-    else:
-        request.session.pop("price_test_opt_out", None)
-        flash(request, "You're back in the price test.")
-    return RedirectResponse("/cookies", status_code=303)
+    return templates.TemplateResponse(request, "cookies.html", {"user": _optional_user(request, session)})
 
 
 def _optional_user(request: Request, session: Session) -> User | None:
@@ -687,30 +671,11 @@ def start_demo(request: Request, session: Session = Depends(get_session)):
     return RedirectResponse("/", status_code=303)
 
 
-# ---------- landing page and price test ----------
-
-def _price_variant(request: Request, session: Session) -> str:
-    """Give each visitor one price for the whole visit, and count the visit once.
-
-    Visitors who opt out (see /cookies) see the lower price and aren't counted.
-    """
-    if request.session.get("price_test_opt_out"):
-        return "none"
-    variant = request.session.get("price_variant")
-    if variant not in PRICE_VARIANTS:
-        variant = secrets.choice(sorted(PRICE_VARIANTS))
-        request.session["price_variant"] = variant
-    if not request.session.get("visit_counted"):
-        session.add(LandingVisit(variant=variant))
-        session.commit()
-        request.session["visit_counted"] = True
-    return variant
-
+# ---------- landing page and founding list ----------
 
 def landing(request: Request, session: Session, error: str = "", status_code: int = 200):
-    variant = _price_variant(request, session)
     return templates.TemplateResponse(request, "landing.html", {
-        "user": None, "price": PRICE_VARIANTS.get(variant, min(PRICE_VARIANTS.values())), "error": error,
+        "user": None, "price": founding_price(), "error": error,
         "days_to_deadline": max(0, (REGISTER_DEADLINE - date.today()).days),
         "faq": [{"q": q, "a": a, "ld": {"@type": "Question", "name": q,
                                         "acceptedAnswer": {"@type": "Answer", "text": a}}} for q, a in LANDING_FAQ],
@@ -726,25 +691,13 @@ def join_waitlist(request: Request, email: str = Form(...), properties_count: st
     if signup_limiter.retry_after(f"waitlist:{_ip(request)}"):
         return landing(request, session, "Too many sign-ups from this connection. Try again in an hour.", 429)
     signup_limiter.record_failure(f"waitlist:{_ip(request)}")
-    variant = _price_variant(request, session)
-    price = PRICE_VARIANTS.get(variant, min(PRICE_VARIANTS.values()))
+    price = founding_price()
     count = int(properties_count) if properties_count.isdigit() else None
     if not session.exec(select(WaitlistSignup).where(WaitlistSignup.email == email)).first():
-        session.add(WaitlistSignup(email=email, variant=variant, price_gbp=price,
+        session.add(WaitlistSignup(email=email, variant="founding", price_gbp=price,
                                    properties_count=count))
         session.commit()
     return templates.TemplateResponse(request, "waitlist_thanks.html", {"user": None, "price": price})
-
-
-def price_test_stats(session: Session) -> list[dict]:
-    rows = []
-    for variant, price in sorted(PRICE_VARIANTS.items()):
-        visits = len(session.exec(select(LandingVisit.id).where(LandingVisit.variant == variant)).all())
-        signups = len(session.exec(select(WaitlistSignup.id).where(WaitlistSignup.variant == variant)).all())
-        rate = signups / visits if visits else 0.0
-        rows.append({"variant": variant, "price": price, "visits": visits, "signups": signups,
-                     "rate": rate, "revenue_per_100": rate * price * 100})
-    return rows
 
 
 @app.get("/admin/stats", response_class=HTMLResponse)
@@ -753,7 +706,7 @@ def admin_stats(request: Request, user: User = Depends(current_user), session: S
         raise HTTPException(404, "Not found")
     signups = session.exec(select(WaitlistSignup).order_by(WaitlistSignup.created_at.desc())).all()
     return templates.TemplateResponse(request, "admin_stats.html", {
-        "user": user, "stats": price_test_stats(session), "signups": signups,
+        "user": user, "signups": signups, "price": founding_price(),
     })
 
 

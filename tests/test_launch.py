@@ -62,18 +62,17 @@ def test_no_third_party_requests_on_pages(app_module):
         assert src.startswith("http://testserver"), src  # only canonical/og links to ourselves
 
 
-def test_price_test_opt_out(app_module):
+def test_one_founding_price_and_no_price_test(app_module):
     c = anon(app_module)
-    c.post("/cookies/price-test", data={"choice": "out"})
-    assert "&pound;9<small>" in c.get("/").text
-    c.post("/waitlist", data={"email": "opt@example.com"})
+    assert "&pound;15<small>" in c.get("/").text
+    c.post("/waitlist", data={"email": "founder@example.com"})
     import app.db
     with Session(app.db.engine) as s:
         signup = s.exec(select(WaitlistSignup)).one()
-        assert signup.variant == "none" and signup.price_gbp == 9
-    stats = app_module.price_test_stats(Session(app.db.engine))
-    assert sum(r["signups"] for r in stats) == 0 and sum(r["visits"] for r in stats) == 0
-    assert "Join the price test again" in c.get("/cookies").text
+        assert signup.price_gbp == 15 and signup.variant == "founding"
+    cookies = c.get("/cookies").text
+    assert "price test" not in cookies.lower()
+    assert c.post("/cookies/price-test", data={"choice": "out"}).status_code in (404, 405)
 
 
 def test_delete_account_needs_password_and_removes_everything(client, app_module):

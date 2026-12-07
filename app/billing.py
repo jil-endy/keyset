@@ -35,7 +35,7 @@ WEBHOOK_TOLERANCE = 300  # seconds
 
 
 def prices() -> dict:
-    monthly = float(os.getenv("PLAN_MONTHLY_GBP", "9"))
+    monthly = float(os.getenv("PLAN_MONTHLY_GBP", "15"))
     yearly = float(os.getenv("PLAN_YEARLY_GBP", str(monthly * 10)))
     return {"month": monthly, "year": yearly}
 

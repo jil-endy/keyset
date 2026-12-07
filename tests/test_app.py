@@ -293,23 +293,13 @@ def test_evidence_is_private(app_module):
 
 # ---------- landing page and price test ----------
 
-def test_landing_shows_one_price_per_visitor_and_counts_once(app_module):
+def test_landing_shows_the_founding_price(app_module):
     import re
-
-    import app.db
-    from app.models import LandingVisit
-    from sqlmodel import Session, select
 
     with TestClient(app_module.app) as visitor:
         first = visitor.get("/").text
         assert "Join the founding list" in first
-        price = re.search(r"&pound;(\d+)<small>", first).group(1)
-        assert price in {"9", "15"}
-        for _ in range(3):  # same visitor keeps the same price and is counted once
-            assert f"&pound;{price}<small>" in visitor.get("/").text
-    with Session(app.db.engine) as s:
-        assert len(s.exec(select(LandingVisit)).all()) == 1
-
+        assert re.search(r"&pound;(\d+)<small>", first).group(1) == "15"
 
 def test_waitlist_signup_records_price_seen(app_module):
     import app.db
@@ -346,8 +336,8 @@ def test_admin_stats_only_for_admins(tmp_path, monkeypatch):
 
     admin = new_client(app.main, "jil@example.com")
     page = admin.get("/admin/stats").text
-    assert "lead@example.com" in page and "Revenue per 100 visitors" in page
-    assert "Price test" in admin.get("/settings").text  # nav link for admins
+    assert "lead@example.com" in page and "Founding list" in page and "&pound;15" in page
+    assert "Founding list" in admin.get("/settings").text  # nav link for admins
 
     other = new_client(app.main, "someone@example.com")
     assert other.get("/admin/stats").status_code == 404

@@ -4,7 +4,7 @@ Helps self-managing landlords in England get ready for the national landlord reg
 
 **What this version does:**
 
-- A public landing page with a founding-member waitlist and a £9 vs £15 price test. Results are at `/admin/stats` for emails listed in `ADMIN_EMAILS`.
+- A public landing page with a founding-member list at £15 a month (`PLAN_MONTHLY_GBP`). Sign-ups are at `/admin/stats` for emails listed in `ADMIN_EMAILS`.
 - Landlord accounts: sign up, log in and log out, with passwords hashed using scrypt. Each landlord only sees their own properties.
 - Password reset by email (single-use links that expire after 1 hour), and a lockout after 5 failed logins in 15 minutes.
 - Add rental properties with the details the register asks for: address, bedrooms, occupants, rent and whether bills are included.

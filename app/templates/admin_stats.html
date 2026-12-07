@@ -1,35 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Price test | Keyset{% endblock %}
+{% block title %}Founding list | Keyset{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Price test</h1>
-  <p>Each visitor to the landing page sees one price at random. Keep the price that brings in more revenue per 100 visitors, once each has at least 200 visits.</p>
+  <h1>Founding list</h1>
+  <p>Landlords who joined the founding list. The founding price is &pound;{{ price }} a month for all their properties.</p>
 </div>
-
-<table class="table">
-  <thead><tr><th scope="col">Price</th><th scope="col">Visits</th><th scope="col">Sign-ups</th><th scope="col">Conversion</th><th scope="col">Revenue per 100 visitors</th></tr></thead>
-  <tbody>
-  {% for s in stats %}
-    <tr><td data-label="Price"><strong>&pound;{{ s.price }}/month</strong></td><td data-label="Visits">{{ s.visits }}</td><td data-label="Sign-ups">{{ s.signups }}</td>
-      <td data-label="Conversion">{{ '%.1f' | format(s.rate * 100) }}%</td><td data-label="Revenue per 100 visitors">&pound;{{ '%.0f' | format(s.revenue_per_100) }}/month</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% if stats | selectattr('visits', 'lt', 200) | list %}
-<p class="muted small" style="margin-top:0.75rem">Not enough visits yet for a reliable answer. Aim for 200 per price.</p>
-{% endif %}
 
 <h2>Sign-ups ({{ signups | length }})</h2>
 {% if signups %}
 <table class="table">
-  <thead><tr><th scope="col">Email</th><th scope="col">Price seen</th><th scope="col">Properties</th><th scope="col">Joined</th></tr></thead>
+  <thead><tr><th scope="col">Email</th><th scope="col">Price at sign-up</th><th scope="col">Properties</th><th scope="col">Joined</th></tr></thead>
   <tbody>
   {% for w in signups %}
-    <tr><td data-label="Email">{{ w.email }}</td><td data-label="Price seen">&pound;{{ w.price_gbp }}</td><td data-label="Properties">{{ w.properties_count or 'Not given' }}</td><td data-label="Joined">{{ w.created_at.strftime('%d %b %Y') }}</td></tr>
+    <tr><td data-label="Email">{{ w.email }}</td><td data-label="Price at sign-up">&pound;{{ w.price_gbp }}</td><td data-label="Properties">{{ w.properties_count or 'Not given' }}</td><td data-label="Joined">{{ w.created_at.strftime('%d %b %Y') }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p class="muted">No sign-ups yet. Share the landing page to start the test.</p>
+<p class="muted">No sign-ups yet. Share the home page to start filling the list.</p>
 {% endif %}
 {% endblock %}
