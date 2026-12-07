@@ -11,7 +11,7 @@
 <p>This notice explains what personal information Keyset collects, why, who we share it with and your rights. We follow UK data protection law (the UK GDPR and the Data Protection Act 2018).</p>
 
 <h2>Who we are</h2>
-<p>Keyset is run by {{ legal.name }}, the data controller for the information described here. Contact us about anything in this notice at {% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}<strong>[contact email not set]</strong>{% endif %}.</p>
+<p>Keyset is run by {{ legal.name }} ({% if legal.address %}{{ legal.address }}{% else %}<strong>[business address not set]</strong>{% endif %}), the data controller for the information described here. Contact us about anything in this notice at {% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}<strong>[contact email not set]</strong>{% endif %}.</p>
 
 <h2>What we collect</h2>
 <ul>
@@ -22,13 +22,17 @@
   <li><strong>Right to Rent records:</strong> each tenant's name, the date you checked them, whether their permission to stay is time-limited and, if so, when it ends. We don't ask for or store passport, visa or other document details.</li>
   <li><strong>Evidence log:</strong> the notes and files you choose to add, such as messages or photos.</li>
   <li><strong>Founding list:</strong> if you join, your email address, how many properties you let and the founding price at the time.</li>
+  <li><strong>Subscription and payments:</strong> your plan, its status, the amounts and dates of your payments and refunds, the notices we've sent you, and Stripe's reference for you. Your card details are handled by Stripe; we never see your full card number.</li>
+  <li><strong>Activity:</strong> the last day you used Keyset.</li>
   <li><strong>Technical information:</strong> to stop people guessing passwords, we briefly keep failed login attempts (email and IP address) in memory for 15 minutes. Our hosting provider keeps standard server logs.</li>
 </ul>
 
 <h2>Why we use it, and our legal basis</h2>
 <ul>
   <li><strong>To provide the service you signed up for</strong> (contract): storing your records, reading certificates, working out deadlines, sending reminders and preparing your registration pack.</li>
-  <li><strong>To keep the service secure</strong> (legitimate interests): login protection and logs that help us find and fix problems.</li>
+  <li><strong>To take payment</strong> (contract): if you subscribe, to charge your plan, send renewal reminders and handle cancellations and refunds.</li>
+  <li><strong>To keep the service secure and working</strong> (legitimate interests): login protection, logs that help us find and fix problems, and automatic alerts to us when a page or email fails. Alerts contain technical details about the fault, not your documents.</li>
+  <li><strong>To run and improve Keyset</strong> (legitimate interests): we look at account-level information (when you joined, how many properties and certificates you have, your plan and the last day you used Keyset) to see where people get stuck. We don't look through your records, certificates or tenants' details, and every time we open this information it's logged.</li>
   <li><strong>To tell you about the launch</strong> (consent): if you join the founding list. You can withdraw at any time by emailing us.</li>
 </ul>
 <p>You are responsible for having a lawful reason to give us your tenants' details. Landlords keep this kind of record to meet their legal duties, and we only use it to help you do that.</p>
@@ -36,15 +40,18 @@
 <h2>Who we share it with</h2>
 <p>We don't sell your information or use it for advertising. We use these service providers to run Keyset, under contracts that require them to protect it:</p>
 <ul>
-  <li><strong>Hosting provider:</strong> stores the database and uploaded files.</li>
-  <li><strong>Email provider:</strong> sends reminder and password reset emails.</li>
-  <li><strong>Anthropic (Claude):</strong> when you upload a certificate, the file is sent to Anthropic's AI service to read the dates and details. Anthropic processes it on our behalf and, under its commercial terms, doesn't use it to train its models. This may involve a transfer to the United States, protected by the safeguards UK law requires.</li>
+  <li><strong>Render (hosting):</strong> runs Keyset and stores the database and uploaded files on servers in Frankfurt, Germany. Render is a US company, so some access may involve a transfer to the United States, protected by the safeguards UK law requires.</li>
+  <li><strong>Stripe (payments):</strong> takes card payments if you subscribe. Stripe is also responsible in its own right for some payment information, for example to prevent fraud, under its own privacy policy.</li>
+  <li><strong>Email provider:</strong> sends reminder, password reset and account emails.</li>
+  <li><strong>Anthropic (Claude):</strong> Keyset's AI features use Anthropic's AI service. When you upload a certificate or a tenancy document, the file is sent to read the dates and details. When you use Ask AI, your question, the conversation so far and a summary of your records are sent so it can answer: property addresses, rent and deposit amounts, tenancy dates, certificates and deadlines, which can include tenants' names. Anthropic processes this on our behalf and, under its commercial terms, doesn't use it to train its models. This may involve a transfer to the United States, protected by the safeguards UK law requires.</li>
 </ul>
 <p>We may also share information if the law requires it.</p>
 
 <h2>How long we keep it</h2>
 <ul>
   <li>Your account and records: until you delete your account. You can do this yourself in Settings, and it removes everything immediately, including uploaded files. Copies in backups are overwritten within 30 days.</li>
+  <li>Payment records: Stripe and our accounts keep records of payments and refunds for 6 years, as tax law requires, even after you delete your account.</li>
+  <li>Records of who opened the owner pages: 2 years.</li>
   <li>Founding list emails: until launch plus 12 months, or sooner if you ask.</li>
   <li>Password reset links: they stop working after 1 hour.</li>
 </ul>

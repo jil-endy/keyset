@@ -18,7 +18,7 @@ import logging
 import os
 import sys
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from sqlmodel import Session, select
@@ -244,6 +244,17 @@ def send_rent_alerts(session: Session, today: date, app_url: str, dry_run: bool 
     return sent
 
 
+def prune_old_records(session: Session, now: datetime | None = None) -> None:
+    """Keep only what the privacy notice says: owner-page access log 2 years, handled Stripe event ids 90 days."""
+    from app.models import AdminAccessLog, ProcessedStripeEvent
+
+    now = now or datetime.now(timezone.utc)
+    for model, days in ((AdminAccessLog, 730), (ProcessedStripeEvent, 90)):
+        for row in session.exec(select(model).where(model.created_at < now - timedelta(days=days))).all():
+            session.delete(row)
+    session.commit()
+
+
 def run_all(session: Session, today: date | None = None, dry_run: bool = False) -> tuple[dict, list[str]]:
     """Everything the daily job does. Used by the command line and by the cron URL on the web service."""
     from pathlib import Path
@@ -255,6 +266,7 @@ def run_all(session: Session, today: date | None = None, dry_run: bool = False) 
     failures: list[str] = []
     counts = {"reminders": run(session, today=today, dry_run=dry_run, failures=failures)}
     cleanup_demos(session, Path(os.getenv("UPLOAD_DIR", "./uploads")))
+    prune_old_records(session)
     app_url = os.getenv("APP_URL", "http://127.0.0.1:8000")
     counts["digests"] = send_digests(session, today, app_url, dry_run=dry_run, failures=failures)
     counts["rent_alerts"] = send_rent_alerts(session, today, app_url, dry_run=dry_run, failures=failures)

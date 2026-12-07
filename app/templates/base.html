@@ -46,7 +46,7 @@
           <a href="/" {% if path == '/' or path.startswith(('/properties', '/certificates', '/inventories', '/start')) %}aria-current="page"{% endif %}>Your rentals</a>
           <a href="/plan" {% if path == '/plan' %}aria-current="page"{% endif %}>Action plan</a>
           <a href="/assistant" {% if path == '/assistant' %}aria-current="page"{% endif %}>Ask AI</a>
-          {% if user.email in admin_emails %}<a href="/admin/stats" {% if path == '/admin/stats' %}aria-current="page"{% endif %}>Founding list</a>{% endif %}
+          {% if user.email in admin_emails %}<a href="/admin" {% if path in ('/admin', '/admin/stats') %}aria-current="page"{% endif %}>Owner</a>{% endif %}
           <a href="/settings" {% if path == '/settings' %}aria-current="page"{% endif %}>Settings</a>
           <form method="post" action="/logout"><button class="link-button" type="submit">Log out</button></form>
         {% else %}

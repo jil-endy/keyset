@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from sqlmodel import Session, select
 
 from app import billing
+from app.alerts import alert_owner
 from app import main as core
 from app.auth import current_user
 from app.db import get_session
@@ -652,8 +653,32 @@ async def billing_webhook(request: Request, session: Session = Depends(get_sessi
         event = json.loads(payload)
     except ValueError:
         return JSONResponse({"error": "invalid payload"}, status_code=400)
-    billing.handle_event(session, event)
-    return JSONResponse({"received": True})
+    try:
+        outcome = billing.handle_event(session, event)
+    except billing.RetryLater:
+        session.rollback()
+        return JSONResponse({"retry": True}, status_code=503)  # Stripe sends it again shortly
+    except Exception as exc:
+        session.rollback()
+        alert_owner("A Stripe payment event couldn't be processed",
+                    f"Event {event.get('id')} ({event.get('type')}) failed: {type(exc).__name__}: {exc}\n"
+                    "Stripe will retry it for up to 3 days. Check the Render logs.", key=f"webhook-{event.get('type')}")
+        raise
+    return JSONResponse({"received": True, "outcome": outcome})
+
+
+@router.post("/billing/portal")
+def billing_portal(request: Request, user: User = Depends(current_user)):
+    """Stripe's page for updating the card or downloading invoices."""
+    if not billing.enabled() or not user.stripe_customer_id:
+        core.flash(request, "There's no card on file yet.")
+        return RedirectResponse("/billing", status_code=303)
+    try:
+        url = billing.create_portal(user, core.public_url(request, "/billing"))
+    except Exception:
+        core.logging.getLogger(__name__).exception("Stripe portal failed")
+        raise HTTPException(502, "We couldn't reach the payment service. Nothing has changed. Try again soon.")
+    return RedirectResponse(url, status_code=303)
 
 
 def property_counts(session: Session, prop: Property) -> dict:

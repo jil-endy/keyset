@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Owner dashboard | Keyset{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Owner dashboard</h1>
+  <p>Account details only. Landlords' certificates, tenants and documents are never shown here.</p>
+</div>
+
+{% if stats.attention %}
+<section aria-labelledby="attention-title">
+  <h2 id="attention-title">Needs your attention</h2>
+  <ul class="files">
+    {% for a in stats.attention %}
+    <li class="file is-overdue"><div><strong>{{ a.email }}</strong><p class="muted small" style="margin:0.2rem 0 0">{{ a.what }}</p></div></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<div class="bento">
+  <section class="bento-card bento-lights" aria-labelledby="accounts-title">
+    <h2 id="accounts-title" class="bento-title">Accounts</h2>
+    <ul class="lights">
+      <li class="light light-ok"><span class="light-count">{{ stats.total }}</span><span class="light-label">In total</span></li>
+      <li class="light light-ok"><span class="light-count">{{ stats.new_7 }}</span><span class="light-label">New this week</span></li>
+      <li class="light light-ok"><span class="light-count">{{ stats.new_30 }}</span><span class="light-label">New in 30 days</span></li>
+    </ul>
+    <p class="muted small" style="margin:0.75rem 0 0">{{ stats.new_today }} joined today &middot; {{ stats.demo_now }} demo account{{ '' if stats.demo_now == 1 else 's' }} open now &middot; {{ stats.waitlist }} on the <a href="/admin/stats">founding list</a></p>
+  </section>
+
+  <section class="bento-card bento-lights" aria-labelledby="money-title">
+    <h2 id="money-title" class="bento-title">Payments</h2>
+    <p class="rent-total">&pound;{{ '{:,.2f}'.format(stats.mrr) }}<small class="muted" style="font-size:0.9rem;font-family:var(--font-body)"> a month</small></p>
+    <p class="muted small" style="margin:0">{{ stats.paying }} paying &middot; {{ stats.status.past_due }} with a failed payment &middot; {{ stats.status.cancelling }} cancelling &middot; {{ stats.status.cancelled }} cancelled. Monthly price &pound;{{ price }}. Stripe has the full detail.</p>
+  </section>
+
+  <section class="bento-card bento-timeline" aria-labelledby="funnel-title">
+    <h2 id="funnel-title" class="bento-title">How far people get</h2>
+    {% set top = stats.funnel[0][1] or 1 %}
+    <ul class="funnel">
+      {% for label, n in stats.funnel %}
+      <li><span class="funnel-label">{{ label }}</span><span class="funnel-bar" style="--w: {{ (n / top * 100) | round(1) }}" aria-hidden="true"></span><span class="funnel-count">{{ n }}{% if not loop.first and stats.funnel[0][1] %} <span class="muted small">({{ (n / top * 100) | round | int }}%)</span>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="muted small" style="margin:0.75rem 0 0">A big drop between two rows shows where people get stuck.</p>
+  </section>
+</div>
+
+<h2>Accounts{% if stats.shown < stats.total %} (newest {{ stats.shown }}){% endif %}</h2>
+{% if stats.accounts %}
+<table class="table">
+  <thead><tr><th scope="col">Email</th><th scope="col">Joined</th><th scope="col">Properties</th><th scope="col">Certificates</th><th scope="col">Plan</th><th scope="col">Last active</th></tr></thead>
+  <tbody>
+  {% for a in stats.accounts %}
+    <tr><td data-label="Email">{{ a.email }}{% if a.name %}<br><span class="muted small">{{ a.name }}</span>{% endif %}</td>
+      <td data-label="Joined">{{ a.joined | ukdate }}</td><td data-label="Properties">{{ a.properties }}</td>
+      <td data-label="Certificates">{{ a.certificates }}</td><td data-label="Plan">{{ a.plan }}</td>
+      <td data-label="Last active">{{ a.last_seen | ukdate if a.last_seen else 'Not yet' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No accounts yet. They'll appear here as landlords sign up.</p>
+{% endif %}
+<p class="muted small" style="margin-top:1.5rem">Each visit to this page is logged. You'll be asked for your password again after 30 minutes.</p>
+{% endblock %}

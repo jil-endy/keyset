@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import secrets
+from datetime import date
 
 from fastapi import Depends, Request
 from sqlmodel import Session
@@ -79,6 +80,11 @@ def current_user(request: Request, session: Session = Depends(get_session)) -> U
     if user is not None and request.session.get("epoch", 0) != (user.session_epoch or 0):
         user = None  # logged out elsewhere, or the password was reset
     if user is None:
-        request.session.pop("user_id", None)  # keep other visit data, e.g. the price-test variant
+        request.session.pop("user_id", None)
         raise LoginRequired()
+    today = date.today()
+    if user.last_seen_on != today:  # one small write a day, for the owner dashboard's "last active"
+        user.last_seen_on = today
+        session.add(user)
+        session.commit()
     return user

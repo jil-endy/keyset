@@ -25,7 +25,15 @@
 <p>Reminders depend on email delivery, which can fail or be filtered as spam. Please also use the calendar link in Settings and check your dashboard.</p>
 
 <h2>4. Price and payment</h2>
-<p>Keyset is free while we prepare for launch. Before we start charging, we'll email you the price and how payment works, and nothing will be charged unless you choose to continue. Founding members keep the price they signed up at for as long as they stay subscribed. You can stop using the service and delete your account at any time.</p>
+<p>Keyset costs &pound;{{ legal.price }} a month, or &pound;{{ legal.price_yearly }} a year, for all your properties. Prices include VAT if we charge it. Until paid plans are switched on, Keyset is free, and nothing is charged unless you choose a plan. Before you subscribe, we show you the key information about your plan.</p>
+<ul>
+  <li><strong>Renewal:</strong> your plan renews automatically every month or year, and your card is charged on each renewal date, until you cancel. We email you before renewals: at least every 6 months for monthly plans, and 30 and 7 days before each renewal for yearly plans.</li>
+  <li><strong>Cancelling:</strong> you can cancel at any time in Settings, under Subscription, in one step. You keep access until the end of the period you've paid for, and we email you a confirmation.</li>
+  <li><strong>Cooling-off:</strong> you can cancel within 14 days of subscribing, and within 14 days of each yearly renewal, and get a refund. Because the service starts straight away at your request, we keep a proportionate amount for the days you've used. Refunds go back to your card within 14 days.</li>
+  <li><strong>Failed payments:</strong> if a payment fails, we email you and Stripe tries again over the next few days. Your records and reminders keep working meanwhile. If the payment still can't be taken, your subscription ends; your records stay in your account until you delete it.</li>
+  <li><strong>Price changes:</strong> founding members keep the price they signed up at for as long as they stay subscribed. For everyone else, we'll email you at least 30 days before a new price applies, and you can cancel before it does.</li>
+  <li><strong>Card details:</strong> payments are handled by Stripe. We never see or store your full card number.</li>
+</ul>
 
 <h2>5. Your data</h2>
 <p>Your records belong to you. We handle them as described in our <a href="/privacy">privacy notice</a>. You can delete your account and everything in it from Settings.</p>
@@ -39,10 +47,21 @@
 <h2>8. Ending your account</h2>
 <p>You can delete your account at any time. We may suspend or close an account that breaks these terms, and we'll tell you why unless the law prevents it.</p>
 
-<h2>9. The law</h2>
+<h2>9. Your tenants' information</h2>
+<p>When you store information about other people in Keyset, such as your tenants' names and email addresses, you decide what's stored and why, and we handle it only to provide Keyset to you. For that information, you are the controller and we are your processor. We will:</p>
+<ul>
+  <li>use it only to provide the service and as you instruct through Keyset, unless the law requires otherwise;</li>
+  <li>make sure anyone who can access it is bound to keep it confidential, and protect it with appropriate security;</li>
+  <li>use only the service providers listed in our <a href="/privacy">privacy notice</a>, under contracts with the same protections, and tell you before we add or replace one so you can object;</li>
+  <li>help you respond to your tenants' requests to exercise their data protection rights, and with security and data protection duties where the law requires;</li>
+  <li>tell you without undue delay if we become aware of a breach affecting it;</li>
+  <li>delete it when you delete it or your account, and give you the information you need to show we meet these duties.</li>
+</ul>
+
+<h2>10. The law</h2>
 <p>These terms are governed by the law of England and Wales, and the courts of England and Wales can hear any dispute.</p>
 
 <h2>Contact</h2>
-<p>{% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}<strong>[contact email not set]</strong>{% endif %}</p>
+<p>{{ legal.name }}<br>{% if legal.address %}{{ legal.address }}{% else %}<strong>[business address not set]</strong>{% endif %}<br>{% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}<strong>[contact email not set]</strong>{% endif %}</p>
 </article>
 {% endblock %}

@@ -31,6 +31,7 @@ class User(SQLModel, table=True):
     last_payment_pence: Optional[int] = None
     last_payment_on: Optional[date] = None
     last_reminder_on: Optional[date] = None  # last renewal reminder notice sent
+    last_seen_on: Optional[date] = None  # last day the landlord used the site (for the owner dashboard)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     properties: List["Property"] = Relationship(back_populates="owner")
@@ -173,6 +174,23 @@ class SubscriptionEvent(SQLModel, table=True):
     kind: str  # subscribed | reminder | renewed | cancel_requested | cancelled | refunded | payment_failed
     detail: str = ""
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class ProcessedStripeEvent(SQLModel, table=True):
+    """Stripe can send the same webhook event more than once; each one is handled only once."""
+
+    id: str = Field(primary_key=True)  # Stripe's event id, evt_...
+    kind: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class AdminAccessLog(SQLModel, table=True):
+    """Who opened the owner pages and when, so access to account information can be checked later."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    admin_email: str
+    path: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
 
 
 class RentPayment(SQLModel, table=True):

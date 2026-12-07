@@ -51,6 +51,7 @@ from app.models import (
     SubscriptionEvent,
     Transaction,
     AssistantMessage,
+    AdminAccessLog,
     PasswordResetToken,
     Property,
     RightToRentCheck,
@@ -60,6 +61,7 @@ from app.models import (
 from app import assistant
 from app.doc_reader import DOC_TYPES, read_tenancy_document
 from app.accounts import erase_user
+from app.alerts import alert_owner
 from app.dashboard import rent_by_month, timeline, timeline_months
 from app.demo import cleanup_demos, create_demo_user
 from app.plan import action_plan
@@ -86,10 +88,10 @@ EVIDENCE_TYPES = ALLOWED_TYPES | {"text/plain", "message/rfc822"}
 REGISTER_DEADLINE = date(2027, 11, 14)
 
 # The founding price: £15 a month for all of a landlord's properties (set PLAN_MONTHLY_GBP to change it).
-def founding_price() -> int | float:
+def founding_price(interval: str = "month") -> int | float:
     from app.billing import prices
-    monthly = prices()["month"]
-    return int(monthly) if monthly == int(monthly) else monthly
+    amount = prices()[interval]
+    return int(amount) if amount == int(amount) else amount
 
 LANDING_FAQ = [
     ("What is the new landlord register?",
@@ -156,7 +158,10 @@ templates.env.filters["money"] = lambda v: f"{v:,.2f}"
 templates.env.globals["legal"] = {
     "name": os.getenv("LEGAL_NAME", "").strip() or "Keyset",
     "email": os.getenv("CONTACT_EMAIL", "").strip(),
+    "address": os.getenv("LEGAL_ADDRESS", "").strip(),  # UK law: a geographic address must be shown to customers
     "updated": "7 December 2026",
+    "price": founding_price(),
+    "price_yearly": founding_price("year"),
 }
 templates.env.globals["admin_emails"] = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
 login_limiter = LoginLimiter()
@@ -282,6 +287,22 @@ def _login_redirect(request: Request, _exc: LoginRequired):
     return RedirectResponse("/login", status_code=303)
 
 
+@app.exception_handler(Exception)
+async def _unexpected_error(request: Request, exc: Exception):
+    """Something broke: show a calm page, and email the owner the details (at most once an hour per fault)."""
+    import traceback
+    where = f"{request.method} {request.url.path}"
+    alert_owner(f"Error on {where}: {type(exc).__name__}",
+                f"{where}\n\n{''.join(traceback.format_exception(exc))[-6000:]}", key=f"500-{where}-{type(exc).__name__}")
+    if request.url.path.startswith("/api/") or "text/html" not in request.headers.get("accept", "text/html"):
+        return JSONResponse({"detail": "Something went wrong on our side."}, status_code=500)
+    return templates.TemplateResponse(request, "error.html", {
+        "user": None, "status": 500, "back": _same_site_path(request),
+        "detail": "Something went wrong on our side, and we've been told. Please try again in a few minutes. "
+                  "If you were saving something, check that it saved.",
+    }, status_code=500)
+
+
 # ---------- helpers ----------
 
 def get_property(session: Session, property_id: int, user: User) -> Property:
@@ -364,7 +385,7 @@ def signup(
         return _auth_page(request, "signup.html", problem, email, 400)
     if session.exec(select(User).where(User.email == email)).first():
         return _auth_page(request, "signup.html", "An account with that email already exists. Log in instead.", email, 400)
-    user = User(email=email, name=name.strip(), password_hash=hash_password(password))
+    user = User(email=email, name=name.strip(), password_hash=hash_password(password), last_seen_on=date.today())
     session.add(user)
     session.commit()
     session.refresh(user)
@@ -394,6 +415,9 @@ def login(request: Request, email: str = Form(...), password: str = Form(...),
         login_limiter.record_failure(*keys)
         return _auth_page(request, "login.html", "Email or password is incorrect.", email, 400)
     login_limiter.reset(*keys)
+    user.last_seen_on = date.today()
+    session.add(user)
+    session.commit()
     start_session(request, user)
     return RedirectResponse("/", status_code=303)
 
@@ -472,6 +496,14 @@ def reset_password(token: str, request: Request, password: str = Form(...), sess
     session.add(user)
     session.commit()
     login_limiter.reset(f"email:{user.email}")
+    try:  # tell the owner of the account, so a reset they didn't make gets noticed
+        send(new_message(user.email, "Your Keyset password was changed",
+                         f"Hi {user.name or 'there'},\n\nThe password for your Keyset account was just changed and "
+                         "you've been logged out everywhere else.\n\nIf this was you, there's nothing to do. If it "
+                         f"wasn't, reset your password straight away at {public_url(request, '/forgot')} and reply to "
+                         "this email so we can help.\n\nKeyset"))
+    except Exception:
+        logging.getLogger(__name__).exception("Password-changed email failed for user %s", user.id)
     start_session(request, user)
     flash(request, "Password changed. You're logged in.")
     return RedirectResponse("/", status_code=303)
@@ -700,10 +732,69 @@ def join_waitlist(request: Request, email: str = Form(...), properties_count: st
     return templates.TemplateResponse(request, "waitlist_thanks.html", {"user": None, "price": price})
 
 
+ADMIN_CONFIRM_MINUTES = 30
+
+
+def require_admin(request: Request, user: User, session: Session) -> RedirectResponse | None:
+    """Owner pages: only for ADMIN_EMAILS, and only after re-entering the password in the last 30 minutes.
+
+    Every visit is written to the AdminAccessLog. Returns a redirect to the password check when it's needed.
+    """
+    if user.email.lower() not in ADMIN_EMAILS:
+        raise HTTPException(404, "Not found")  # don't reveal that the page exists
+    confirmed = request.session.get("admin_ok_until", 0)
+    if confirmed < datetime.now(timezone.utc).timestamp():
+        return RedirectResponse(f"/admin/confirm?next={quote(request.url.path)}", status_code=303)
+    session.add(AdminAccessLog(admin_email=user.email, path=request.url.path))
+    session.commit()
+    return None
+
+
+@app.get("/admin/confirm", response_class=HTMLResponse)
+def admin_confirm_page(request: Request, next: str = "/admin", user: User = Depends(current_user)):
+    if user.email.lower() not in ADMIN_EMAILS:
+        raise HTTPException(404, "Not found")
+    return templates.TemplateResponse(request, "admin_confirm.html", {"user": user, "next": _safe_admin_next(next)})
+
+
+def _safe_admin_next(path: str) -> str:
+    return path if path in ("/admin", "/admin/stats") else "/admin"
+
+
+@app.post("/admin/confirm", response_class=HTMLResponse)
+def admin_confirm(request: Request, password: str = Form(...), next: str = Form("/admin"),
+                  user: User = Depends(current_user), session: Session = Depends(get_session)):
+    if user.email.lower() not in ADMIN_EMAILS:
+        raise HTTPException(404, "Not found")
+    key = f"admin:{user.id}"
+    if login_limiter.retry_after(key):
+        return templates.TemplateResponse(request, "admin_confirm.html", {
+            "user": user, "next": _safe_admin_next(next), "error": "Too many wrong passwords. Try again in 15 minutes.",
+        }, status_code=429)
+    if not verify_password(password, user.password_hash):
+        login_limiter.record_failure(key)
+        return templates.TemplateResponse(request, "admin_confirm.html", {
+            "user": user, "next": _safe_admin_next(next), "error": "That password isn't right.",
+        }, status_code=400)
+    request.session["admin_ok_until"] = datetime.now(timezone.utc).timestamp() + ADMIN_CONFIRM_MINUTES * 60
+    return RedirectResponse(_safe_admin_next(next), status_code=303)
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def owner_dashboard(request: Request, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    """Counts and account details only. Never landlords' certificates, tenants or documents."""
+    if (redirect := require_admin(request, user, session)) is not None:
+        return redirect
+    from app.owner import owner_stats
+    return templates.TemplateResponse(request, "admin.html", {
+        "user": user, "stats": owner_stats(session), "price": founding_price(),
+    })
+
+
 @app.get("/admin/stats", response_class=HTMLResponse)
 def admin_stats(request: Request, user: User = Depends(current_user), session: Session = Depends(get_session)):
-    if user.email not in ADMIN_EMAILS:
-        raise HTTPException(404, "Not found")
+    if (redirect := require_admin(request, user, session)) is not None:
+        return redirect
     signups = session.exec(select(WaitlistSignup).order_by(WaitlistSignup.created_at.desc())).all()
     return templates.TemplateResponse(request, "admin_stats.html", {
         "user": user, "signups": signups, "price": founding_price(),
@@ -1396,8 +1487,33 @@ def favicon():
     return RedirectResponse("/static/favicon.svg", status_code=301)
 
 
+@app.get("/.well-known/security.txt", response_class=Response)
+def security_txt(request: Request):
+    """Tells security researchers how to report a problem (RFC 9116)."""
+    contact = os.getenv("CONTACT_EMAIL", "").strip()
+    expires = (datetime.now(timezone.utc) + timedelta(days=180)).strftime("%Y-%m-%dT00:00:00Z")
+    lines = [f"Contact: mailto:{contact}" if contact else "Contact: " + public_url(request, "/privacy"),
+             f"Expires: {expires}", "Preferred-Languages: en", f"Canonical: {public_url(request, '/.well-known/security.txt')}"]
+    return Response("\n".join(lines) + "\n", media_type="text/plain")
+
+
 @app.get("/health")
-def health():
+def health(session: Session = Depends(get_session)):
+    """Used by Render and the uptime monitor: checks the database answers and uploads can be saved."""
+    from sqlalchemy import text
+    problems = []
+    try:
+        session.exec(text("SELECT 1"))
+    except Exception:
+        problems.append("database")
+    try:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        probe = UPLOAD_DIR / ".health"
+        probe.write_text("ok")
+    except Exception:
+        problems.append("uploads")
+    if problems:
+        return JSONResponse({"status": "error", "problems": problems}, status_code=503)
     return {"status": "ok"}
 
 
@@ -1417,8 +1533,17 @@ def cron_daily(request: Request, session: Session = Depends(get_session)):
     given = request.headers.get("authorization", "")
     if not expected or not secrets.compare_digest(given.encode(), f"Bearer {expected}".encode()):
         raise HTTPException(status_code=404)
-    counts, failures = run_all(session)
+    try:
+        counts, failures = run_all(session)
+    except Exception as exc:
+        alert_owner("The daily reminders job crashed", f"{type(exc).__name__}: {exc}\nNo reminders were sent today. "
+                    "Check the Render logs, fix it, then press Trigger Run on keyset-daily.", key="daily-crash")
+        raise
     logging.getLogger(__name__).info("Daily job: %s, %d failure(s)", counts, len(failures))
+    if failures:
+        alert_owner(f"{len(failures)} reminder email(s) failed today",
+                    "These will be retried automatically tomorrow. If it keeps happening, check the email service.\n\n"
+                    + "\n".join(failures[:50]), key="daily-failures")
     # A 500 makes the cron run show as failed in Render, so failed emails get noticed (they're retried tomorrow).
     return JSONResponse({**counts, "failures": len(failures)}, status_code=500 if failures else 200)
 

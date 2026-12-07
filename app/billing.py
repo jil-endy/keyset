@@ -1,6 +1,6 @@
 """Subscriptions through Stripe, built to the UK subscription contract rules (DMCC Act 2024).
 
-The regime is expected to start in spring 2027. Built in from the start:
+The regime starts in January 2027 (brought forward from spring 2027). Built in from the start:
 - key information shown on the page before anyone subscribes (price, how often, renewal, how to cancel,
   cooling-off rights);
 - a 14-day cooling-off period after signing up, and after each renewal of a yearly plan, with a
@@ -26,8 +26,9 @@ from datetime import date, datetime, timedelta, timezone
 
 from sqlmodel import Session, select
 
+from app.alerts import alert_owner
 from app.mailer import new_message, send
-from app.models import SubscriptionEvent, User
+from app.models import ProcessedStripeEvent, SubscriptionEvent, User
 
 COOLING_OFF_DAYS = 14
 STRIPE_API = "https://api.stripe.com/v1"
@@ -102,6 +103,32 @@ def create_checkout(user: User, interval: str, success_url: str, cancel_url: str
     return stripe("POST", "/checkout/sessions", data)["url"]
 
 
+def create_portal(user: User, return_url: str) -> str:
+    """Stripe's own page where a landlord updates their card or downloads invoices."""
+    result = stripe("POST", "/billing_portal/sessions", {"customer": user.stripe_customer_id, "return_url": return_url})
+    return result["url"]
+
+
+class RetryLater(Exception):
+    """The event can't be matched to an account yet (Stripe sent it early). Stripe retries webhooks that fail."""
+
+
+def _user_id_from_metadata(obj: dict) -> int | None:
+    """Our user id travels in the subscription metadata; invoices carry a copy in a few places."""
+    places = [
+        obj.get("metadata") or {},
+        (obj.get("subscription_details") or {}).get("metadata") or {},
+        ((obj.get("parent") or {}).get("subscription_details") or {}).get("metadata") or {},
+    ]
+    for line in ((obj.get("lines") or {}).get("data") or [])[:1]:
+        places.append(line.get("metadata") or {})
+    for meta in places:
+        ref = str(meta.get("user_id", ""))
+        if ref.isdigit():
+            return int(ref)
+    return None
+
+
 def verify_signature(payload: bytes, header: str, secret: str, now: float | None = None) -> bool:
     """Check Stripe's Stripe-Signature header (t=timestamp,v1=hmac-sha256 of 't.payload')."""
     try:
@@ -120,19 +147,39 @@ def _day(ts) -> date | None:
     return datetime.fromtimestamp(int(ts), tz=timezone.utc).date() if ts else None
 
 
-def handle_event(session: Session, event: dict, today: date | None = None) -> None:
+HANDLED_EVENTS = {"checkout.session.completed", "invoice.paid", "invoice.payment_failed",
+                  "customer.subscription.updated", "customer.subscription.deleted"}
+
+
+def handle_event(session: Session, event: dict, today: date | None = None) -> str:
+    """Apply one Stripe event. Returns "done", "duplicate" or "ignored". Raises RetryLater if it came too early."""
     today = today or date.today()
     kind = event.get("type", "")
+    event_id = event.get("id")
     obj = event.get("data", {}).get("object", {})
+    if event_id and session.get(ProcessedStripeEvent, event_id):
+        return "duplicate"  # Stripe re-sent it: don't reset dates or email the landlord twice
+    if kind not in HANDLED_EVENTS:
+        return "ignored"
     user = None
     if kind == "checkout.session.completed":
         ref = obj.get("client_reference_id")
         user = session.get(User, int(ref)) if ref and str(ref).isdigit() else None
     elif obj.get("customer"):
         user = session.exec(select(User).where(User.stripe_customer_id == obj["customer"])).first()
+        if user is None:  # arrived before checkout.session.completed: match on our own id instead
+            ref = _user_id_from_metadata(obj)
+            user = session.get(User, ref) if ref else None
+            if user is not None:
+                user.stripe_customer_id = obj["customer"]
     if user is None:
+        if kind.startswith("invoice.") and event.get("created") and time.time() - int(event["created"]) < 3 * 86400:
+            raise RetryLater(kind)  # Stripe will send it again shortly, by when checkout will have been handled
         logging.getLogger(__name__).info("Stripe event %s for an unknown customer", kind)
-        return
+        if event_id:
+            session.add(ProcessedStripeEvent(id=event_id, kind=kind))
+            session.commit()
+        return "ignored"
 
     if kind == "checkout.session.completed":
         user.stripe_customer_id = obj.get("customer") or user.stripe_customer_id
@@ -172,6 +219,14 @@ def handle_event(session: Session, event: dict, today: date | None = None) -> No
     elif kind == "invoice.payment_failed":
         user.plan_status = "past_due"
         log_event(session, user, "payment_failed")
+        app_url = os.getenv("APP_URL", "").rstrip("/")
+        _notify(user, "Your Keyset payment didn't go through", [
+            "We couldn't take your latest Keyset payment. This usually means the card has expired or the bank "
+            "declined it.",
+            f"To keep your subscription, update your card at {app_url}/billing (press “Update card”). Stripe will "
+            "try the payment again over the next few days.",
+            "Your records are safe and your reminders keep working in the meantime.",
+        ])
     elif kind == "customer.subscription.updated":
         if obj.get("current_period_end"):
             user.renews_on = _day(obj["current_period_end"])
@@ -187,7 +242,10 @@ def handle_event(session: Session, event: dict, today: date | None = None) -> No
         user.cooling_off_ends = None
         log_event(session, user, "cancelled", "Subscription ended")
     session.add(user)
+    if event_id:
+        session.add(ProcessedStripeEvent(id=event_id, kind=kind))
     session.commit()
+    return "done"
 
 
 def in_cooling_off(user: User, today: date | None = None) -> bool:
@@ -211,14 +269,29 @@ def cancel(session: Session, user: User, today: date | None = None) -> str:
     if not user.stripe_subscription_id or user.plan_status in (None, "cancelled"):
         return "You don't have an active subscription."
     if in_cooling_off(user, today):
+        if not user.last_payment_pence or not user.last_payment_intent:
+            _load_latest_payment(user)  # the payment webhook may not have arrived yet: ask Stripe directly
         refund = refund_pence(user, today)
         stripe("DELETE", f"/subscriptions/{user.stripe_subscription_id}")
-        if refund and user.last_payment_intent:
-            stripe("POST", "/refunds", {"payment_intent": user.last_payment_intent, "amount": str(refund)})
-            log_event(session, user, "refunded", f"£{refund / 100:,.2f}")
         user.plan_status, user.renews_on, user.cooling_off_ends = "cancelled", None, None
-        message = (f"Your subscription is cancelled. We're refunding £{refund / 100:,.2f} to your card within "
-                   "14 days." if refund else "Your subscription is cancelled.")
+        message = "Your subscription is cancelled."
+        if refund:
+            try:
+                if not user.last_payment_intent:
+                    raise RuntimeError("no payment to refund against")
+                stripe("POST", "/refunds", {"payment_intent": user.last_payment_intent, "amount": str(refund)})
+                log_event(session, user, "refunded", f"£{refund / 100:,.2f}")
+                message = (f"Your subscription is cancelled. We're refunding £{refund / 100:,.2f} to your card "
+                           "within 14 days.")
+            except Exception as exc:  # cancelled, but the refund didn't go: make sure a person sends it
+                log_event(session, user, "refund_failed", f"£{refund / 100:,.2f}: {type(exc).__name__}")
+                alert_owner("Refund needs sending by hand",
+                            f"User {user.id} ({user.email}) cancelled in the cooling-off period but the automatic "
+                            f"refund of £{refund / 100:,.2f} failed ({type(exc).__name__}: {exc}).\n"
+                            "Send it from the Stripe dashboard within 14 days: the law requires it.",
+                            key=f"refund-{user.id}")
+                message = (f"Your subscription is cancelled. Your refund of £{refund / 100:,.2f} is being "
+                           "processed and will reach your card within 14 days.")
     else:
         result = stripe("POST", f"/subscriptions/{user.stripe_subscription_id}", {"cancel_at_period_end": "true"})
         user.renews_on = _day(result.get("current_period_end")) or user.renews_on
@@ -231,6 +304,21 @@ def cancel(session: Session, user: User, today: date | None = None) -> str:
     session.commit()
     _notify(user, "You've cancelled your Keyset subscription", [message])
     return message
+
+
+def _load_latest_payment(user: User) -> None:
+    """Fill in the last payment from Stripe itself, so a cooling-off refund is never missed."""
+    try:
+        invoices = stripe("GET", f"/invoices?subscription={urllib.parse.quote(user.stripe_subscription_id)}"
+                                 "&status=paid&limit=1").get("data") or []
+    except Exception:
+        logging.getLogger(__name__).exception("Couldn't load the latest invoice for user %s", user.id)
+        return
+    if invoices:
+        inv = invoices[0]
+        user.last_payment_pence = inv.get("amount_paid") or user.last_payment_pence
+        user.last_payment_intent = inv.get("payment_intent") or user.last_payment_intent
+        user.last_payment_on = _day(inv.get("created")) or user.last_payment_on
 
 
 # ---------- reminder notices ----------

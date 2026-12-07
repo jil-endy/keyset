@@ -335,9 +335,11 @@ def test_admin_stats_only_for_admins(tmp_path, monkeypatch):
         visitor.post("/waitlist", data={"email": "lead@example.com"})
 
     admin = new_client(app.main, "jil@example.com")
+    assert admin.get("/admin/stats", follow_redirects=False).headers["location"].startswith("/admin/confirm")
+    admin.post("/admin/confirm", data={"password": PASSWORD, "next": "/admin/stats"})
     page = admin.get("/admin/stats").text
     assert "lead@example.com" in page and "Founding list" in page and "&pound;15" in page
-    assert "Founding list" in admin.get("/settings").text  # nav link for admins
+    assert "href=\"/admin\"" in admin.get("/settings").text  # "Owner" nav link for admins
 
     other = new_client(app.main, "someone@example.com")
     assert other.get("/admin/stats").status_code == 404

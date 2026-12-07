@@ -30,6 +30,10 @@ services:
         sync: false
       - key: CONTACT_EMAIL
         sync: false
+      - key: LEGAL_ADDRESS
+        sync: false            # the business address shown on the terms (required by UK consumer law)
+      - key: ALERT_EMAIL
+        sync: false            # where error alerts go (defaults to ADMIN_EMAILS)
       - key: ANTHROPIC_API_KEY
         sync: false
 

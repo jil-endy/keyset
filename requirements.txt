@@ -1,10 +1,14 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-sqlmodel>=0.0.22
-jinja2>=3.1
-python-multipart>=0.0.9
-pdfplumber>=0.11
-anthropic>=0.40
-itsdangerous>=2.1
-python-dotenv>=1.0
-reportlab>=4.0
+# Exact versions Keyset is tested with, so a new release can't break the live site without warning.
+# To update: change a version here, run the tests (pip install -r requirements-dev.txt && pytest), then deploy.
+fastapi==0.165.2
+starlette==1.10.0
+uvicorn[standard]==0.56.0
+sqlmodel==0.0.50
+SQLAlchemy==2.1.10
+jinja2==3.1.6
+python-multipart==0.0.34
+pdfplumber==0.11.11
+anthropic==2.17.0
+itsdangerous==2.2.0
+python-dotenv==1.2.4
+reportlab==5.1.3

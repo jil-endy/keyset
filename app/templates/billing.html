@@ -9,11 +9,19 @@
   {% elif user.plan_status == 'cancelling' %}
   <p>You've cancelled. You keep access{% if user.renews_on %} until {{ user.renews_on | ukdate }}{% endif %} and won't be charged again.</p>
   {% elif user.plan_status == 'past_due' %}
-  <p>Your last payment didn't go through. Stripe will try again, or update your card when it emails you.</p>
+  <p>Your last payment didn't go through. Update your card below and Stripe will try again. Your records and reminders keep working meanwhile.</p>
   {% else %}
   <p>You're not paying for anything.</p>
   {% endif %}
 </div>
+
+{% if enabled and user.stripe_customer_id and user.plan_status in ('active', 'cancelling', 'past_due') %}
+<h2>Card and invoices</h2>
+<div class="panel">
+  <p style="margin-top:0">Change the card you pay with, or download your invoices, on Stripe's secure page.</p>
+  <form method="post" action="/billing/portal"><button class="btn{% if user.plan_status != 'past_due' %} btn-quiet{% endif %}" type="submit">Update card</button></form>
+</div>
+{% endif %}
 
 {% if user.plan_status in ('active', 'past_due') %}
 <h2>Cancel</h2>
@@ -29,6 +37,7 @@
 <div class="notice notice-info" role="status"><p><strong>Payments aren't switched on yet.</strong> Everything is free while we're getting ready to launch. We'll email you before anything changes, and you won't be charged unless you choose a plan.</p></div>
 {% else %}
 <h2>Choose a plan</h2>
+<p class="muted small">Sold by {{ legal.name }}, {% if legal.address %}{{ legal.address }}{% else %}<strong>[business address not set]</strong>{% endif %}. See our <a href="/terms">terms</a>.</p>
 <div class="plans">
   {% for interval, label in (('month', 'Monthly'), ('year', 'Yearly')) %}
   <div class="panel plan">

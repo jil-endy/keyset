@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Confirm it's you | Keyset{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="page-head">
+    <h1>Confirm it's you</h1>
+    <p>Owner pages show your customers' account details, so we ask for your password again every 30 minutes.</p>
+  </div>
+  {% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  <form method="post" action="/admin/confirm" class="panel">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="password">Your password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <div class="btn-row"><button class="btn" type="submit" data-loading="Checking…">Continue</button></div>
+  </form>
+</div>
+{% endblock %}
