@@ -957,3 +957,9 @@ html { -webkit-tap-highlight-color: rgb(179 149 83 / 0.18); }
 .funnel-bar { height: 0.7rem; border-radius: 99px; background: linear-gradient(90deg, var(--pine), color-mix(in srgb, var(--pine) 70%, var(--gold))); width: max(4px, calc(var(--w) * 1%)); }
 .funnel-count { font-variant-numeric: tabular-nums; font-weight: 600; }
 @media (max-width: 40rem) { .funnel li { grid-template-columns: 1fr auto; } .funnel-bar { grid-column: 1 / -1; grid-row: 2; } }
+
+/* ---------- free trial banner ---------- */
+.trial-banner { background: var(--surface); border-bottom: 1px solid var(--line); }
+.trial-banner .inner { max-width: 64rem; margin: 0 auto; padding: 0.6rem 1.5rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.trial-banner p { margin: 0; font-size: var(--step--1); }
+.trial-banner.is-ended { background: var(--soon-bg); border-bottom-color: var(--soon-spine); }

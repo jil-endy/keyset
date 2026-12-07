@@ -108,7 +108,9 @@ def build_email(user: User, reminders: list[Reminder], app_url: str) -> EmailMes
 
 def digest_due(user: User, today: date) -> bool:
     """Once a month: the first run on or after the 1st, unless turned off."""
-    if user.digest_enabled is False or user.is_demo:
+    from app.access import can_edit
+
+    if user.digest_enabled is False or user.is_demo or not can_edit(user, today):
         return False
     last = user.last_digest_on
     return last is None or (last.year, last.month) < (today.year, today.month)
@@ -176,8 +178,10 @@ def run(session: Session, today: date | None = None, dry_run: bool = False,
     today = today or date.today()
     app_url = os.getenv("APP_URL", "http://127.0.0.1:8000")
     sent = 0
+    from app.access import can_edit
+
     for user in session.exec(select(User).where(User.reminders_enabled == True)).all():  # noqa: E712
-        reminders = reminders_for_user(user, today)
+        reminders = reminders_for_user(user, today) if can_edit(user, today) else []  # trial over and no plan
         if reminders:
             try:
                 msg = build_email(user, reminders, app_url)
@@ -207,6 +211,7 @@ def send_rent_alerts(session: Session, today: date, app_url: str, dry_run: bool 
                      failures: list[str] | None = None) -> int:
     """Email once when a tenant falls a full payment behind."""
     from app.models import Property
+    from app.access import can_edit
     from app.rent import alert_level, position
 
     sent = 0
@@ -214,7 +219,7 @@ def send_rent_alerts(session: Session, today: date, app_url: str, dry_run: bool 
         level = alert_level(prop, today)
         previous = prop.arrears_alert_level or 0
         user = prop.owner
-        if level > previous and user and user.reminders_enabled and not user.is_demo:
+        if level > previous and user and user.reminders_enabled and not user.is_demo and can_edit(user, today):
             pos = position(prop, today)
             subject = f"Rent is overdue at {prop.address}"
             body = "\n\n".join([f"Hi {user.name or 'there'},",
@@ -262,8 +267,11 @@ def run_all(session: Session, today: date | None = None, dry_run: bool = False) 
     from app.billing import send_reminders
     from app.demo import cleanup_demos
 
+    from app.access import send_trial_notices, start_missing_trials
+
     today = today or date.today()
     failures: list[str] = []
+    start_missing_trials(session, today)
     counts = {"reminders": run(session, today=today, dry_run=dry_run, failures=failures)}
     cleanup_demos(session, Path(os.getenv("UPLOAD_DIR", "./uploads")))
     prune_old_records(session)
@@ -271,6 +279,7 @@ def run_all(session: Session, today: date | None = None, dry_run: bool = False) 
     counts["digests"] = send_digests(session, today, app_url, dry_run=dry_run, failures=failures)
     counts["rent_alerts"] = send_rent_alerts(session, today, app_url, dry_run=dry_run, failures=failures)
     counts["renewals"] = send_reminders(session, today, app_url, dry_run=dry_run)
+    counts["trial_notices"] = send_trial_notices(session, today, app_url, dry_run=dry_run, failures=failures)
     return counts, failures
 
 

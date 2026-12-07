@@ -11,7 +11,14 @@
   {% elif user.plan_status == 'past_due' %}
   <p>Your last payment didn't go through. Update your card below and Stripe will try again. Your records and reminders keep working meanwhile.</p>
   {% else %}
+  {% set acct = access_state(user) %}
+  {% if acct and acct.mode == 'trial' and acct.ends_on %}
+  <p>You're on the free trial until {{ acct.ends_on | ukdate }}. You haven't given us a card, so nothing will be charged unless you choose a plan.</p>
+  {% elif acct and acct.mode == 'ended' %}
+  <p>Your free trial ended on {{ acct.ended_on | ukdate }}. Your records are safe and you can still see and download them. Choose a plan to keep adding records and get reminders again.</p>
+  {% else %}
   <p>You're not paying for anything.</p>
+  {% endif %}
   {% endif %}
 </div>
 

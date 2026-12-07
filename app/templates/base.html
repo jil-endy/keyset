@@ -62,6 +62,12 @@
   {% if user and user.is_demo %}
   <section class="demo-banner" aria-label="Demo account"><div class="inner"><p><strong>You're exploring a demo account.</strong> Change anything you like; it's deleted after 24 hours.</p><a class="btn btn-small" href="/#join">Join the founding list</a></div></section>
   {% endif %}
+  {% set acct = access_state(user) if user else None %}
+  {% if acct and acct.mode == 'trial' and acct.ends_on and path != '/billing' %}
+  <section class="trial-banner" aria-label="Free trial"><div class="inner"><p>Free trial: <strong>{{ acct.days_left }} day{{ '' if acct.days_left == 1 else 's' }} left</strong> (until {{ acct.ends_on | ukdate }}). No card needed.</p><a class="btn btn-small btn-quiet" href="/billing">See plans</a></div></section>
+  {% elif acct and acct.mode == 'ended' and path != '/billing' %}
+  <section class="trial-banner is-ended" aria-label="Free trial ended"><div class="inner"><p><strong>Your free trial has ended.</strong> You can still see and download your records. Choose a plan to keep adding records and get reminders.</p><a class="btn btn-small" href="/billing">Choose a plan</a></div></section>
+  {% endif %}
   <main id="main" tabindex="-1">
     {% set flashes = request.session.pop('flash', []) %}
     {% for message in flashes %}

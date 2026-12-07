@@ -156,7 +156,7 @@ def test_cron_url_runs_the_daily_job(app_module, monkeypatch):
         r = c.post("/internal/cron/daily", headers={"Authorization": f"Bearer {CRON_KEY}"})
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"reminders", "digests", "rent_alerts", "renewals", "failures"}
+    assert set(body) == {"reminders", "digests", "rent_alerts", "renewals", "trial_notices", "failures"}
     assert body["failures"] == 0
 
 

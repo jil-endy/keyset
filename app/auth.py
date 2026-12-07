@@ -83,8 +83,10 @@ def current_user(request: Request, session: Session = Depends(get_session)) -> U
         request.session.pop("user_id", None)
         raise LoginRequired()
     today = date.today()
-    if user.last_seen_on != today:  # one small write a day, for the owner dashboard's "last active"
-        user.last_seen_on = today
+    from app.access import start_trial_if_needed
+
+    if user.last_seen_on != today or (user.trial_ends_on is None and start_trial_if_needed(user, today)):
+        user.last_seen_on = today  # one small write a day, for the owner dashboard's "last active"
         session.add(user)
         session.commit()
     return user

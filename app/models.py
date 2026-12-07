@@ -32,6 +32,8 @@ class User(SQLModel, table=True):
     last_payment_on: Optional[date] = None
     last_reminder_on: Optional[date] = None  # last renewal reminder notice sent
     last_seen_on: Optional[date] = None  # last day the landlord used the site (for the owner dashboard)
+    trial_ends_on: Optional[date] = None  # free trial (see app.access); set once paid plans are switched on
+    trial_notice: Optional[str] = None  # last trial email sent: 3days | ended
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     properties: List["Property"] = Relationship(back_populates="owner")

@@ -60,6 +60,8 @@ from app.models import (
 )
 from app import assistant
 from app.doc_reader import DOC_TYPES, read_tenancy_document
+from app import access
+from app.access import path_needs_plan
 from app.accounts import erase_user
 from app.alerts import alert_owner
 from app.dashboard import rent_by_month, timeline, timeline_months
@@ -155,6 +157,8 @@ def _sentence(text: str) -> str:
 templates.env.filters["ukdate"] = _ukdate
 templates.env.filters["sentence"] = _sentence
 templates.env.filters["money"] = lambda v: f"{v:,.2f}"
+templates.env.globals["access_state"] = lambda user: access.state(user) if getattr(user, "id", None) else None
+templates.env.globals["trial_days"] = lambda: access.trial_days()
 templates.env.globals["legal"] = {
     "name": os.getenv("LEGAL_NAME", "").strip() or "Keyset",
     "email": os.getenv("CONTACT_EMAIL", "").strip(),
@@ -188,7 +192,25 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Keyset", lifespan=lifespan)
+class PlanNeeded(Exception):
+    """The free trial is over and there's no plan: this action needs a subscription."""
+
+
+def plan_gate(request: Request) -> None:
+    """Runs before every page. After the trial, write actions need a plan (reading and exporting never do)."""
+    if not path_needs_plan(request.method, request.url.path):
+        return
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return
+    from app.db import engine
+    with Session(engine) as s:
+        user = s.get(User, user_id)
+        if user is not None and not access.can_edit(user):
+            raise PlanNeeded()
+
+
+app = FastAPI(title="Keyset", lifespan=lifespan, dependencies=[Depends(plan_gate)])
 
 SECRET_KEY = session_secret()  # refuses weak keys; never falls back to a public default
 app.add_middleware(
@@ -285,6 +307,13 @@ async def _http_error(request: Request, exc: StarletteHTTPException):
 @app.exception_handler(LoginRequired)
 def _login_redirect(request: Request, _exc: LoginRequired):
     return RedirectResponse("/login", status_code=303)
+
+
+@app.exception_handler(PlanNeeded)
+def _plan_needed(request: Request, _exc: PlanNeeded):
+    flash(request, "Your free trial has ended. Choose a plan to keep adding and changing records. "
+                   "You can still see and download everything.")
+    return RedirectResponse("/billing", status_code=303)
 
 
 @app.exception_handler(Exception)
@@ -386,6 +415,7 @@ def signup(
     if session.exec(select(User).where(User.email == email)).first():
         return _auth_page(request, "signup.html", "An account with that email already exists. Log in instead.", email, 400)
     user = User(email=email, name=name.strip(), password_hash=hash_password(password), last_seen_on=date.today())
+    access.start_trial_if_needed(user)
     session.add(user)
     session.commit()
     session.refresh(user)
