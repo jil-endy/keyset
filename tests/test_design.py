@@ -24,7 +24,7 @@ def test_landing_has_green_hero_and_wallet(app_module):
     from fastapi.testclient import TestClient
     with TestClient(app_module.app) as c:
         html = c.get("/").text
-    assert 'class="hero-band"' in html and 'class="btn btn-gold"' in html
+    assert 'class="hero-band"' in html and 'class="btn btn-gold btn-big"' in html
     assert html.count('class="wallet-card') == 3
     assert "Gas safety record" in html and "Electrical report (EICR)" in html and "Energy certificate (EPC)" in html
 

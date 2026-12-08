@@ -51,6 +51,7 @@
           <form method="post" action="/logout"><button class="link-button" type="submit">Log out</button></form>
         {% else %}
           <a href="/login">Log in</a>
+          {% if request.url.path != '/signup' %}<a class="btn btn-gold nav-cta" href="/signup">Create free account</a>{% endif %}
         {% endif %}
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch theme">
           <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg>

@@ -298,7 +298,7 @@ def test_landing_shows_the_founding_price(app_module):
 
     with TestClient(app_module.app) as visitor:
         first = visitor.get("/").text
-        assert "Join the founding list" in first
+        assert first.count("Create free account") >= 3 and first.count('href="/signup"') >= 3
         assert re.search(r"&pound;(\d+)<small>", first).group(1) == "15"
 
 def test_waitlist_signup_records_price_seen(app_module):

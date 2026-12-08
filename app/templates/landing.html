@@ -23,8 +23,8 @@
     <h1 id="hero-title">Every certificate and deadline for your rentals, in one place.</h1>
     <p class="lead">Upload your certificates and tenancy details. We work out every renewal and deadline, remind you before anything is due and prepare your pack for the new landlord register.</p>
     <p class="deadline">Registration on the new landlord register opens 15 December 2026, region by region. The last deadline is in <span class="countdown" data-countdown="{{ days_to_deadline }}">{{ '{:,}'.format(days_to_deadline) }}</span> days (14 November 2027), and some regions are due as early as March. It costs &pound;65 per property a year.</p>
-    <div class="btn-row"><a class="btn btn-gold" href="#join">Join the founding list</a><form method="post" action="/demo" data-loading="Setting up your demo…"><button class="btn btn-quiet" type="submit">Try the demo</button></form></div>
-    <p class="muted small" style="margin-top:0.6rem">The demo opens a sample landlord account with three properties. No sign-up needed.</p>
+    <div class="btn-row"><a class="btn btn-gold btn-big" href="/signup">Create free account</a><form method="post" action="/demo" data-loading="Setting up your demo…"><button class="btn btn-quiet" type="submit">Try the demo</button></form></div>
+    <p class="muted small" style="margin-top:0.6rem">Free to start. No card needed. Or try the demo: a sample account with three properties.</p>
   </div>
   <div class="hero-aside" aria-label="Example: the certificates for one rental">
     <div class="demo-head"><strong>14 Elm Road</strong><span class="muted small">Example</span></div>
@@ -80,22 +80,12 @@
   <p class="muted small">Try everything free for {{ trial_days() }} days. No card needed, and nothing is charged unless you choose a plan.</p>
   <div>
     <ul class="included">
-      <li>Free until launch, with nothing to pay now</li>
+      <li>Free to start, with nothing to pay now</li>
       <li>Everything above for every property you let</li>
       <li>Help moving your existing records in</li>
     </ul>
-    {% if error %}<div class="notice notice-error" role="alert"><p>{{ error }}</p></div>{% endif %}
-    <form class="signup" method="post" action="/waitlist" data-loading="Joining…">
-      <label class="field"><span>Email</span><input type="email" spellcheck="false" name="email" required autocomplete="email"></label>
-      <label class="field"><span>Properties you let</span>
-        <select name="properties_count">
-          <option value="">Choose</option>
-          <option value="1">1</option><option value="2">2</option><option value="3">3 to 5</option><option value="6">6 or more</option>
-        </select>
-      </label>
-      <button class="btn" type="submit">Join the founding list</button>
-    </form>
-    <p class="muted small" style="margin:0.75rem 0 0">We'll only email you about the launch. Unsubscribe or ask us to delete your email at any time. See our <a href="/privacy">privacy notice</a>.</p>
+    <a class="btn btn-gold btn-big" href="/signup">Create free account</a>
+    <p class="muted small" style="margin:0.75rem 0 0">Takes a minute: just your email and a password.</p>
   </div>
 </div>
 
@@ -106,7 +96,7 @@
 
 <section class="closer reveal">
   <h2>Get your records ready before the register opens</h2>
-  <p class="muted">Join now and lock in &pound;{{ price }} a month.</p>
-  <div class="btn-row"><a class="btn" href="#join">Join the founding list</a><form method="post" action="/demo"><button class="btn btn-quiet" type="submit">Try the demo first</button></form></div>
+  <p class="muted">Sign up now and lock in &pound;{{ price }} a month.</p>
+  <div class="btn-row"><a class="btn btn-gold btn-big" href="/signup">Create free account</a><form method="post" action="/demo"><button class="btn btn-quiet" type="submit">Try the demo first</button></form></div>
 </section>
 {% endblock %}
