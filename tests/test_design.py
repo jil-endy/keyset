@@ -54,3 +54,10 @@ def test_sounds_are_small_off_by_default_and_switchable(client):
     assert "data-sound-switch" in client.get("/settings").text
     js = (STATIC / "app.js").read_text()
     assert 'localStorage.getItem("sounds") === "on"' in js  # nothing plays unless switched on
+
+
+def test_site_starts_in_light_mode_even_if_the_device_is_dark():
+    css = (STATIC / "app.css").read_text()
+    js = (STATIC / "app.js").read_text()
+    assert "prefers-color-scheme" not in css and "prefers-color-scheme" not in js
+    assert ':root[data-theme="dark"]' in css

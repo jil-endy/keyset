@@ -39,9 +39,7 @@
 
   // 3. Theme switch: remembers the choice; the new theme spreads out in a circle from the button.
   const root = document.documentElement;
-  const isDark = () => root.dataset.theme
-    ? root.dataset.theme === "dark"
-    : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark = () => root.dataset.theme === "dark"; // light by default; dark only if the visitor chose it
   const labelToggle = (btn) => btn.setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
   document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
     labelToggle(btn);

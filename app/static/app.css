@@ -396,22 +396,6 @@ details.disclose > summary:hover { background: var(--surface-2); }
   --shadow-ink: 0 0 0;
   color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #0f1512; --surface: #161e1a; --surface-2: #1b2520;
-    --ink: #efe9dc; --ink-2: #b3b0a4;
-    --line: #2a332d; --line-strong: #7d7a6e;
-    --gold: #c9a964; --gold-ink: #d9bd7e; --gold-soft: #2f2a1c;
-    --pine: #9fcfb6; --pine-dark: #c2e3d1; --pine-tint: #1b2e25; --on-pine: #0f2018;
-    --ok: #79cf99; --ok-bg: #16301f; --ok-line: #285338;
-    --soon: #efb763; --soon-bg: #35270f; --soon-spine: #d79b3f; --soon-line: #5a4320;
-    --bad: #ff978a; --bad-bg: #3a1b17; --bad-line: #66302a; --bad-ink: #ffd5cf;
-    --focus: #8fb5ff; --focus-ring: rgb(143 181 255 / 0.35);
-    --header-bg: rgb(15 21 18 / 0.85);
-    --shadow-ink: 0 0 0;
-    color-scheme: dark;
-  }
-}
 
 /* Theme switch: icon morphs between sun and moon; the page change is a circular reveal (see app.js) */
 .theme-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color var(--t-fast), transform var(--t-med) var(--ease-spring); }
@@ -420,10 +404,6 @@ details.disclose > summary:hover { background: var(--surface-2); }
 .theme-toggle .sun { display: none; }
 :root[data-theme="dark"] .theme-toggle .sun { display: block; }
 :root[data-theme="dark"] .theme-toggle .moon { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
-  :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
-}
 html.theme-switching::view-transition-old(root),
 html.theme-switching::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html.theme-switching::view-transition-new(root) { z-index: 1; }
